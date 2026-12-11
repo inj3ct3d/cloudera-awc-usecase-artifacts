@@ -1,5 +1,4 @@
--- Updated for the Trino Glue catalog and S3 data prefix.
--- Review that each S3 folder exists before running.
+-- Project Axon Trino / Glue catalog setup
 
 -- ==========================================================
 -- Schema: nps_data
@@ -20,7 +19,7 @@ CREATE TABLE glue.nps_data.nps_responses (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/NPS/nps-responses'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/NPS/nps-responses'
 );
 
 -- ==========================================================
@@ -43,7 +42,7 @@ CREATE TABLE glue.campaign_details.campaign_details (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/MCL/campaign-details'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/MCL/campaign-details'
 );
 
 DROP TABLE IF EXISTS glue.campaign_details.campaign_performance;
@@ -60,7 +59,7 @@ CREATE TABLE glue.campaign_details.campaign_performance (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/MCL/campaign-performance'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/MCL/campaign-performance'
 );
 
 DROP TABLE IF EXISTS glue.campaign_details.sales_seasonality;
@@ -74,7 +73,7 @@ CREATE TABLE glue.campaign_details.sales_seasonality (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/MCL/sales-seasonality'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/MCL/sales-seasonality'
 );
 
 DROP TABLE IF EXISTS glue.campaign_details.customer_campaign;
@@ -87,7 +86,7 @@ CREATE TABLE glue.campaign_details.customer_campaign (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/MCL/customer-campaign'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/MCL/customer-campaign'
 );
 
 -- ==========================================================
@@ -108,7 +107,7 @@ CREATE TABLE glue.frsdatabase.revenue_data (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/frsdata/revenue'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/frsdata/revenue'
 );
 
 DROP TABLE IF EXISTS glue.frsdatabase.expense_data;
@@ -123,7 +122,7 @@ CREATE TABLE glue.frsdatabase.expense_data (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/frsdata/expense'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/frsdata/expense'
 );
 
 DROP TABLE IF EXISTS glue.frsdatabase.pnl_data;
@@ -139,7 +138,7 @@ CREATE TABLE glue.frsdatabase.pnl_data (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/frsdata/profitnloss'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/frsdata/profitnloss'
 );
 
 DROP TABLE IF EXISTS glue.frsdatabase.cashflow_data;
@@ -157,7 +156,7 @@ CREATE TABLE glue.frsdatabase.cashflow_data (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/frsdata/cashflow'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/frsdata/cashflow'
 );
 
 
@@ -192,7 +191,7 @@ CREATE TABLE glue.core_banking_db.customer (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/CBS/customer'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/CBS/customer'
 );
 
 DROP TABLE IF EXISTS glue.core_banking_db.account;
@@ -212,7 +211,7 @@ CREATE TABLE glue.core_banking_db.account (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/CBS/account'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/CBS/account'
 );
 
 DROP TABLE IF EXISTS glue.core_banking_db."transaction";
@@ -233,7 +232,7 @@ CREATE TABLE glue.core_banking_db."transaction" (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/CBS/transaction'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/CBS/transaction'
 );
 
 DROP TABLE IF EXISTS glue.core_banking_db.feedback;
@@ -250,7 +249,7 @@ CREATE TABLE glue.core_banking_db.feedback (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/CBS/feedback'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/CBS/feedback'
 );
 
 
@@ -279,7 +278,7 @@ CREATE TABLE glue.hrms.hrms_employee (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/HRMS/employee'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/HRMS/employee'
 );
 
 DROP TABLE IF EXISTS glue.hrms.hrms_attendance;
@@ -293,7 +292,7 @@ CREATE TABLE glue.hrms.hrms_attendance (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/HRMS/attendance'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/HRMS/attendance'
 );
 
 DROP TABLE IF EXISTS glue.hrms.hrms_performance;
@@ -308,7 +307,7 @@ CREATE TABLE glue.hrms.hrms_performance (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/HRMS/performance'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/HRMS/performance'
 );
 
 DROP TABLE IF EXISTS glue.hrms.hrms_time_tracking;
@@ -324,7 +323,7 @@ CREATE TABLE glue.hrms.hrms_time_tracking (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/HRMS/timetracking'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/HRMS/timetracking'
 );
 
 
@@ -347,7 +346,7 @@ CREATE TABLE glue.branch_management_db.branches (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/branch_mgmt/branches'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/branch_mgmt/branches'
 );
 
 DROP TABLE IF EXISTS glue.branch_management_db.inventory;
@@ -364,7 +363,7 @@ CREATE TABLE glue.branch_management_db.inventory (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/branch_mgmt/inventory'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/branch_mgmt/inventory'
 );
 
 DROP TABLE IF EXISTS glue.branch_management_db.assets;
@@ -378,7 +377,7 @@ CREATE TABLE glue.branch_management_db.assets (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/branch_mgmt/assets'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/branch_mgmt/assets'
 );
 
 DROP TABLE IF EXISTS glue.branch_management_db.daily_operations;
@@ -394,7 +393,7 @@ CREATE TABLE glue.branch_management_db.daily_operations (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/branch_mgmt/daily_operations'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/branch_mgmt/daily_operations'
 );
 
 
@@ -420,7 +419,7 @@ CREATE TABLE glue.task_management_db.tasks (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/task_mgmt/tasks'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/task_mgmt/tasks'
 );
 
 
@@ -444,5 +443,46 @@ CREATE TABLE glue.footfalldb.footfallsummaryy (
 )
 WITH (
   format = 'PARQUET',
-  external_location = 's3://ccf-psecoe-ccf-artifacts/s3_flow_data/footfalldb/footfallsummary'
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/footfalldb/footfallsummary'
+);
+
+
+-- ==========================================================
+-- Schema: callcenter_data_s3
+-- ==========================================================
+
+CREATE SCHEMA IF NOT EXISTS glue.callcenter_data_s3;
+
+DROP TABLE IF EXISTS glue.callcenter_data_s3.callcenter_interaction;
+
+CREATE TABLE glue.callcenter_data_s3.callcenter_interaction (
+  AgentID INTEGER,
+  CallType VARCHAR,
+  CustomerID INTEGER,
+  Duration INTEGER,
+  InteractionDate VARCHAR,
+  InteractionID INTEGER,
+  InteractionTime VARCHAR,
+  IssueResolved VARCHAR,
+  SatisfactionRating INTEGER
+)
+WITH (
+  format = 'PARQUET',
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/CCL/callcenter/'
+);
+
+DROP TABLE IF EXISTS glue.callcenter_data_s3.callcenter_interaction_summary;
+
+CREATE TABLE glue.callcenter_data_s3.callcenter_interaction_summary (
+  avg_satisfaction_rating DOUBLE,
+  total_resolved_calls BIGINT,
+  total_unresolved_calls BIGINT,
+  avg_duration DOUBLE,
+  call_count BIGINT,
+  interactiondate DATE
+)
+WITH (
+  format = 'PARQUET',
+  partitioned_by = ARRAY['interactiondate'],
+  external_location = 's3://${S3_BUCKET}/s3_flow_data/CCL/callcenter_interaction_summary/'
 );

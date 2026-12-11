@@ -1,4 +1,3 @@
-
 import logging
 from urllib.parse import urlparse
 
@@ -9,7 +8,10 @@ from airflow.exceptions import AirflowException
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.standard.operators.python import ShortCircuitOperator
 
-from cloudera.cdp.airflow.operators.cde_operator import CDEJobRunOperator
+# Operator from the cloudera-airflow-provider-awc package (pre-installed in
+# the Cloudera Workflow Orchestrator image). It pairs with the
+# "CDE Job Management API (Cloudera AWC)" connection type.
+from cloudera.awc.airflow.operators.cde import CdeTriggerRunOperator
 
 
 # ---------------------------------------------------------
@@ -19,8 +21,10 @@ from cloudera.cdp.airflow.operators.cde_operator import CDEJobRunOperator
 DAG_ID = "callcenter_sync_prod_v1"
 
 AWS_CONN_ID = "aws_glue"
-AWS_REGION = "us-west-1"
+AWS_REGION = "us-east-2"
 
+# Airflow connection of type "CDE Job Management API (Cloudera AWC)".
+# Ideally created with the Anywhere Cloud Connections wizard.
 CDE_CONN_ID = "awc-cde"
 CDE_JOB_NAME = "CallcenterInteractionSummary"
 
@@ -29,9 +33,10 @@ SOURCE_TABLE = "callcenter_interaction"
 SUMMARY_TABLE = "callcenter_interaction_summary"
 
 SOURCE_S3_LOCATION = (
-    "s3://ccf-psecoe-ccf-artifacts/"
+    "s3://coedemoga-ccf-artifacts/"
     "s3_flow_data/CCL/callcenter/"
 )
+SOURCE_BUCKET = urlparse(SOURCE_S3_LOCATION).netloc
 
 # Source Parquet column and summary Glue partition key
 SOURCE_DATE_COLUMN = "InteractionDate"
@@ -345,15 +350,22 @@ with DAG(
         python_callable=discover_missing_date,
     )
 
-    run_spark = CDEJobRunOperator(
+    run_spark = CdeTriggerRunOperator(
         task_id="run_callcenter_summary",
         job_name=CDE_JOB_NAME,
-        connection_id=CDE_CONN_ID, 
-        variables={
-            "interaction_date": (
-                "{{ ti.xcom_pull(task_ids='select_missing_date') }}"
-            )
+        cde_conn_id=CDE_CONN_ID,
+        compute_id="coedemoga-cde-cde-compute",
+        overrides={
+            "args": [
+                "{{ ti.xcom_pull(task_ids='select_missing_date') }}",
+                "--glue-database", GLUE_DATABASE,
+                "--source-table", SOURCE_TABLE,
+                "--summary-table", SUMMARY_TABLE,
+                "--aws-region", AWS_REGION,
+                "--credentials-bucket", SOURCE_BUCKET,
+            ]
         },
+        wait=True,
     )
 
     select_missing_date >> run_spark

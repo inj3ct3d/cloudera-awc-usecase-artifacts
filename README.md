@@ -248,31 +248,42 @@ An existing Glue Data Catalog is used. Nothing is created here by hand:
 
 ### Step 5. Create databases and external tables in Cloudera Data Explorer
 
+You can create the Glue databases and external tables using either of the following methods.
+
+**Option 1: Using Cloudera Data Explorer (CDX/Hue)**
+
 1. Open **Cloudera Data Explorer (CDX)** and select the Lakehouse Engine (Trino) connection.
-2. Run the queries from `CLE/` in order. They follow this pattern:
+2. Run the queries from `CLE/create_queries.txt` in order to create the databases and external tables.
 
-   ```sql
-   -- Glue database (example name used by the Spark job)
-   CREATE SCHEMA IF NOT EXISTS glue.callcenter_data_s3
-   WITH (location = 's3://<S3_BUCKET>/');
+**Option 2: Using Trino CLI**
 
-   -- External table over the files written by DataFlow
-   CREATE TABLE IF NOT EXISTS glue.callcenter_data_s3.callcenter_interaction (
-       -- columns as defined in CLE/
-   )
-   WITH (
-       external_location = 's3://<S3_BUCKET>/s3_flow_data/CCL/callcenter/',
-       format = 'JSON'   -- must match the format DataFlow wrote
-   );
+1. Open `glue_catalog_database_setup.sql` in `CLE` folder and update the S3 bucket variable instructions at the beginning of the file:
+
+   ```bash
+   export S3_BUCKET=your-bucket-name
+   envsubst '${S3_BUCKET}' < glue_catalog_database_setup.sql > setup_final.sql
    ```
-3. Verify the data is visible:
+
+2. Execute the generated SQL file using the Trino CLI:
+
+   ```bash
+   ./trino-cli-executable.jar \
+     <TRINO_ENDPOINT> \
+     --user admin \
+     --access-token "$TRINO_TOKEN" \
+     --catalog glue \
+     --file setup_final.sql \
+     2>&1 | tee glue_setup.log
+   ```
+
+3. Verify that the data is available:
 
    ```sql
    SELECT count(*) FROM glue.callcenter_data_s3.callcenter_interaction;
    SELECT * FROM glue.callcenter_data_s3.callcenter_interaction LIMIT 10;
    ```
 
-   If the count is `0`, check the S3 path, file format and region.
+   If no records are returned, verify the S3 location, file format and AWS region.
 
 ### Step 6. Create the Spark summary job in Cloudera Data Engineering
 
@@ -288,7 +299,7 @@ An existing Glue Data Catalog is used. Nothing is created here by hand:
 3. **Arguments** (the first value is the date to summarize):
 
    ```text
-   2026-01-26 --glue-database callcenter_data_s3 --source-table callcenter_interaction --summary-table callcenter_interaction_summary --aws-region us-west-1
+   {{{interaction_date}}} --glue-database callcenter_data_s3 --source-table callcenter_interaction --summary-table callcenter_interaction_summary --aws-region <AWS_REGION> --credentials-bucket <S3_BUCKET_NAME>
    ```
 4. **Spark configurations**:
 
@@ -296,8 +307,8 @@ An existing Glue Data Catalog is used. Nothing is created here by hand:
    spark.dynamicAllocation.initialExecutors=1
    spark.hadoop.fs.s3a.bucket.<S3_BUCKET>.access.key=<AWS_ACCESS_KEY_ID>
    spark.hadoop.fs.s3a.bucket.<S3_BUCKET>.secret.key=<AWS_SECRET_ACCESS_KEY>
+   spark.hadoop.fs.s3a.bucket.<S3_BUCKET>.endpoint=s3.<S3_REGION>.amazonaws.com
    spark.hadoop.fs.s3a.bucket.<S3_BUCKET>.aws.credentials.provider=org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider
-   spark.hadoop.fs.s3a.bucket.<S3_BUCKET>.endpoint=s3.us-west-1.amazonaws.com
    ```
 
    **For Cloudera Object Store (Ozone)**, use the COS bucket, endpoint and keys, and enable path-style access:
@@ -314,27 +325,79 @@ An existing Glue Data Catalog is used. Nothing is created here by hand:
 
 ### Step 7. Schedule it with Cloudera Workflow Orchestrator (Airflow)
 
-1. Open **Cloudera Workflow Orchestrator** and upload the DAG file from `CWO/`.
-2. Before the DAG can run, create the required Airflow connections in **CWO**:
+1. Before uploading the DAG, open the DAG Python file from the `CWO/` directory and update the following environment-specific variables:
+   - `SOURCE_S3_LOCATION`
+   - `AWS_REGION`
 
-   - `awc-cde`: create a connection for **CWO → CDE** communication. Provide the **CDE Jobs API URL** so the Airflow DAG can trigger and monitor the CDE Spark job.
-   - `aws_glue`: create a connection for **CWO → AWS Glue** communication. Provide the **AWS access key ID**, **AWS secret access key**, and **AWS region** used by the Glue catalog.
+2. Upload the updated DAG file to **Cloudera Workflow Orchestrator (CWO)**.
+
+3. Before running the DAG, create the following Airflow connections in CWO:
+
+   ### Connection 1: `awc-cde` (CWO to CDE)
+
+   Create a connection with the following configuration:
+
+   | Field | Value |
+   |---|---|
+   | Connection ID | `awc-cde` |
+   | Connection Type | CDE Job Management API (Cloudera AWC) |
+   | Host | CDE Jobs API URL (without the `https://` prefix) |
+   | Access Key ID | AWC authentication access key |
+   | Access Key Secret | AWC authentication secret access key |
+   | Port | `443` (default) |
+   | Scheme | `https` (default) |
+   | AWC Console URL | AWC Console URL |
+   | Default Compute Cluster | Name of the Spark compute cluster configured in the CDE UI |
+
+   ### Connection 2: `aws_glue` (CWO to AWS Glue)
+
+   Create a connection with the following configuration:
+
+   | Field | Value |
+   |---|---|
+   | Connection ID | `aws_glue` |
+   | Connection Type | Amazon Web Services |
+   | AWS Access Key ID | AWS access key ID for Glue catalog access |
+   | AWS Secret Access Key | AWS secret access key for Glue catalog access |
 
 3. Check the DAG settings: the CDE job name (`CallcenterInteractionSummary`), the Airflow connection to Cloudera Data Engineering, and the **schedule**.
 4. Unpause the DAG and confirm the first scheduled run triggers the Spark job.
 
    ![DAG Job Run](images/cwo_dag.png)
 
-### Step 8. Connect Cloudera Data Visualization to Trino
+### Step 8. Configure Apache Ranger Policies for Data Visualization
 
-**8a. Get an access token.** The connection uses JWT authentication.
+Before connecting CDV to Trino, create the following four **Access Policies** in the Ranger Service Manager for the Data Visualization service (`coedemoga-cdv-dataviz`).
+
+| Policy Name | Resource |
+|---|---|
+| `connection` | Data Connection: `*` |
+| `connection_2` | System: `*` |
+| `dashboards` | Data Connection: `*`, Dataset: `*` |
+| `collections` | Collection: `*` |
+
+For each policy:
+- Add the required users, groups and service identities.
+- Set the resource value to `*` (all resources).
+- Under **Permissions**, select **Select All**.
+- Enable the policy and retain audit logging.
+
+**Ranger Policy Configuration:**
+   ![DAG Job Run](images/ranger_policy1.png)
+   ![DAG Job Run](images/ranger_policy2.png)
+   ![DAG Job Run](images/ranger_policy3.png)
+   ![DAG Job Run](images/ranger_policy4.png)
+
+### Step 9. Connect Cloudera Data Visualization to Trino
+
+**9a. Get an access token.** The connection uses JWT authentication.
 
 1. Open the **AWC API Explorer**.
 2. Under **Auth**, call the operation that **provisions an access key credential**.
 3. Then call the operation that **exchanges the access key credential for an access token**.
 4. Copy the token. It is time-limited, so generate a new one if the connection later fails with an authentication error.
 
-**8b. Create the connection.** In CDV go to **Data → New connection**:
+**9b. Create the connection.** In CDV go to **Data → New connection**:
 
 | Tab | Setting | Value |
 |---|---|---|
@@ -354,7 +417,7 @@ Click **Test**, then **Save**.
 ![CDV Trino connection, basic](images/cdv-trino-basic.png)
 ![CDV Trino connection, advanced](images/cdv-trino-advanced.png)
 
-### Step 9. Import the dashboards
+### Step 10. Import the dashboards
 
 1. In CDV, use the import option for visual artifacts and upload the dashboard JSON files from `CDV/`: the **Banking visual dashboard** and the **AI visual dashboard**.
 2. When asked, map the datasets to the Trino connection from step 8.
@@ -363,9 +426,9 @@ Click **Test**, then **Save**.
    ![Branch Performance Dashboard](images/cdv-branch-dashboard.png)
    ![AI Visual Dashboard](images/cdv_ai_visual.png)
 
-### Step 10. Deploy the AI model and enable AI Visual
+### Step 11. Deploy the AI model and enable AI Visual
 
-**10a. Deploy the model**
+**11a. Deploy the model**
 
 1. Import `Qwen/Qwen2.5-7B-Instruct` from Hugging Face into **Cloudera AI Registry**.
 2. Deploy it on **Cloudera AI Inference** with these arguments (also stored in `CAI/`):
@@ -375,7 +438,7 @@ Click **Test**, then **Save**.
    ```
 3. Note the **model endpoint URL**, an **access token** and the **model ID**.
 
-**10b. Connect it to Data Visualization**
+**11b. Connect it to Data Visualization**
 
 1. In CDV open **Site Settings → AI Settings → General** and enable **AI features** and **AI Visual**.
 2. Go to **AI Settings → Completion** and click **Create Profile**:
