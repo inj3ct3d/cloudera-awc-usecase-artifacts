@@ -36,6 +36,7 @@ def parse_args():
     parser.add_argument("--summary-table", default="callcenter_interaction_summary")
     parser.add_argument("--aws-region", default="us-east-2")
     parser.add_argument("--credentials-bucket", default="coedemoga-ccf-artifacts")
+    parser.add_argument("--date-column", default=None, help="Optional explicit date column name in source Parquet")
     argv = shlex.split(sys.argv[1]) if len(sys.argv) == 2 else sys.argv[1:]
     return parser.parse_args(argv)
 
@@ -80,6 +81,34 @@ def download_s3_prefix(s3, s3_uri: str, local_dir: Path, target_date: str) -> in
         s3.download_file(bucket, key, str(dest))
 
     return len(keys_to_download)
+
+
+def find_date_column(columns: list[str], explicit_col: str | None) -> str:
+    col_map = {c.lower(): c for c in columns}
+    if explicit_col:
+        if explicit_col.lower() in col_map:
+            return col_map[explicit_col.lower()]
+        raise ValueError(f"Specified --date-column '{explicit_col}' not found in columns: {columns}")
+
+    candidates = (
+        "interactiondate",
+        "interaction_date",
+        "calldate",
+        "call_date",
+        "interactiontimestamp",
+        "interaction_timestamp",
+        "createddate",
+        "created_date",
+        "date",
+    )
+    for cand in candidates:
+        if cand in col_map:
+            return col_map[cand]
+
+    raise ValueError(
+        f"Could not find a date column in source Parquet schema {columns}. "
+        "Pass --date-column <column_name> explicitly."
+    )
 
 
 def upload_directory_to_s3(s3, local_dir: Path, s3_uri: str) -> int:
@@ -148,8 +177,6 @@ def main():
     if not args.interaction_date:
         raise ValueError("Pass interaction date (YYYY-MM-DD) as first argument.")
 
-    # Run in local[1] mode inside the driver pod so local /tmp Parquet I/O works directly
-    # without cross-pod filesystem issues or S3A/Ranger RAZ conflicts.
     spark = (
         SparkSession.builder
         .master("local[1]")
@@ -177,14 +204,15 @@ def main():
             print(f"No files found in {source_s3}; skipping.")
             return
 
-        # 3. Read local Parquet in Spark and compute daily summary
+        # 3. Read local Parquet in Spark, resolve date column case-insensitively, and filter strictly
         source_df = spark.read.parquet(input_dir.as_uri())
-        if "interactiondate" in source_df.columns:
-            filtered_df = source_df.where(
-                F.to_date("interactiondate") == F.lit(args.interaction_date).cast("date")
-            )
-        else:
-            filtered_df = source_df
+        print(f"Source Parquet columns: {source_df.columns}")
+        date_col = find_date_column(source_df.columns, args.date_column)
+        print(f"Filtering on column '{date_col}' == '{args.interaction_date}'")
+
+        filtered_df = source_df.where(
+            F.to_date(F.col(date_col)) == F.lit(args.interaction_date).cast("date")
+        )
 
         summary_df = filtered_df.agg(
             F.avg("satisfactionrating").alias("avg_satisfaction_rating"),
@@ -195,7 +223,7 @@ def main():
         )
 
         if summary_df.first()["call_count"] == 0:
-            print(f"No records found for {args.interaction_date}; skipping write.")
+            print(f"No records found for {args.interaction_date} in column '{date_col}'; skipping write.")
             return
 
         # 4. Write summary Parquet locally, upload to S3 via boto3, and register in Glue

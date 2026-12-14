@@ -1,4 +1,4 @@
-# Project Axon on Cloudera Anywhere Cloud: Bank Branch Performance Analytics (Amazon S3 + AWS Glue)
+# Bank Branch Analytics on Cloudera AWC 2.x
 
 An end-to-end analytics pipeline on **Cloudera Anywhere Cloud (AWC)** that turns raw bank branch and call-center data into governed tables, scheduled summaries, BI dashboards and AI-assisted insights.
 
