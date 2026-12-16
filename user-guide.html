@@ -353,29 +353,87 @@
       tab-size: 2;
     }
 
-    .code-sample { position: relative; }
-
-    .code-sample pre { padding-top: 3.25rem; }
-
-    .copy-button {
-      background: #202c40;
-      border: 1px solid #52627a;
-      border-radius: .4rem;
-      color: #fff;
-      cursor: pointer;
-      font: inherit;
-      font-size: .8rem;
-      font-weight: 700;
-      min-height: 2rem;
-      padding: .3rem .65rem;
-      position: absolute;
-      right: .65rem;
-      top: .65rem;
+    .code-sample {
+      align-items: start;
+      background: #141d2e;
+      border: 1px solid #29374d;
+      border-radius: .65rem;
+      color: #edf3fa;
+      display: grid;
+      font-size: .88rem;
+      grid-template-columns: minmax(0, 1fr) 2.25rem;
+      line-height: 1.55;
+      margin: .8rem 0 1.2rem;
+      padding: .55rem .65rem .55rem 1.15rem;
+      position: relative;
+      tab-size: 2;
     }
 
-    .copy-button:hover { background: #2d3b51; }
+    .code-sample pre {
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      color: inherit;
+      font: inherit;
+      grid-column: 1;
+      grid-row: 1;
+      margin: 0;
+      min-width: 0;
+      overflow-x: auto;
+      padding: .15rem 0;
+    }
+
+    .copy-button {
+      align-items: center;
+      appearance: none;
+      background: #e8edf4;
+      border: 1px solid #b7c3d2;
+      border-radius: .45rem;
+      color: #1d293b;
+      cursor: pointer;
+      display: inline-flex;
+      grid-column: 2;
+      grid-row: 1;
+      height: 2.25rem;
+      justify-content: center;
+      padding: 0;
+      position: relative;
+      width: 2.25rem;
+    }
+
+    .copy-button:hover { background: #fff; }
 
     .copy-button:disabled { cursor: wait; opacity: .75; }
+
+    .copy-button svg { height: 1.2rem; width: 1.2rem; }
+    .copy-icon--check { display: none; }
+    .copy-button[data-state="copied"] .copy-icon--copy { display: none; }
+    .copy-button[data-state="copied"] .copy-icon--check { display: block; }
+
+    .copy-button::after {
+      background: #111827;
+      border-radius: .3rem;
+      bottom: calc(100% + .4rem);
+      color: #fff;
+      content: attr(data-tooltip);
+      font-size: .75rem;
+      font-weight: 650;
+      line-height: 1.2;
+      opacity: 0;
+      padding: .35rem .5rem;
+      pointer-events: none;
+      position: absolute;
+      right: 0;
+      transform: translateY(.15rem);
+      transition: opacity 120ms ease-out, transform 120ms ease-out;
+      white-space: nowrap;
+      z-index: 2;
+    }
+
+    .copy-button:hover::after, .copy-button:focus-visible::after {
+      opacity: 1;
+      transform: translateY(0);
+    }
 
     .copy-status {
       clip-path: inset(50%);
@@ -385,6 +443,14 @@
       white-space: nowrap;
       width: 1px;
     }
+
+    .screenshot-grid {
+      display: grid;
+      gap: .75rem;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .screenshot-grid figure { margin: 0; }
 
     pre code {
       background: transparent;
@@ -593,7 +659,7 @@
         <h2><span aria-hidden="true">🗺️</span> What this guide covers</h2>
         <p>The pipeline turns dummy bank and call-center records into governed tables, a daily call-center summary, and dashboards. Follow the deployment steps in order. The dummy data generator provides these records; do not connect this demonstration setup to production data without your organization's review.</p>
         <figure>
-          <img src="images/architecture.png" alt="Bank Branch Analytics architecture: generator to DataFlow, object storage and Glue, Trino, dashboards, and AI inference">
+          <img src="images/architecture.png" alt="Bank Branch Analytics architecture: generator to DataFlow, object storage and Glue, Trino, dashboards, and AI inference" loading="lazy">
           <figcaption>Bank Branch Analytics data path across Cloudera AWC services and AWS.</figcaption>
         </figure>
         <div class="callout info">
@@ -604,10 +670,15 @@
             <thead><tr><th>Stage</th><th>Service or component</th><th>What it does</th></tr></thead>
             <tbody>
               <tr><td>Generate</td><td>Bank Branch Analytics dummy data generator</td><td>Serves dummy bank and call-center records over HTTP.</td></tr>
-              <tr><td>Ingest</td><td>Cloudera DataFlow (NiFi)</td><td>Pulls records, converts them to Parquet, and writes objects to storage.</td></tr>
-              <tr><td>Catalog and query</td><td>AWS Glue and Lakehouse Engine (Trino)</td><td>Catalog external tables and query the stored data.</td></tr>
-              <tr><td>Transform and schedule</td><td>Cloudera Data Engineering and Workflow Orchestrator</td><td>Build and schedule the call-center daily summary.</td></tr>
-              <tr><td>Explore</td><td>Data Visualization and AI Inference</td><td>Present dashboards and AI-assisted analysis.</td></tr>
+              <tr><td>Ingest</td><td>Cloudera DataFlow (NiFi)</td><td>Pulls records through InvokeHTTP, converts them to Parquet, and writes objects to storage.</td></tr>
+              <tr><td>Store</td><td>Amazon S3 or Cloudera Object Store (COS)</td><td>Stores the data once under the configured object prefixes.</td></tr>
+              <tr><td>Catalog</td><td>AWS Glue Data Catalog</td><td>Holds the external database and table metadata.</td></tr>
+              <tr><td>Query</td><td>Cloudera Lakehouse Engine (Trino)</td><td>Reads Glue metadata and object data through the Hive connector.</td></tr>
+              <tr><td>Explore with SQL</td><td>Cloudera Data Explorer (CDX/Hue)</td><td>Creates schemas and external tables, then runs SQL queries.</td></tr>
+              <tr><td>Transform</td><td>Cloudera Data Engineering (Spark)</td><td>Builds the <code>callcenter_interaction_summary</code> table for a date.</td></tr>
+              <tr><td>Schedule</td><td>Cloudera Workflow Orchestrator (Airflow)</td><td>Triggers the Spark summary job for missing dates.</td></tr>
+              <tr><td>Visualize</td><td>Cloudera Data Visualization</td><td>Provides the Branch Performance dashboard and AI Visual.</td></tr>
+              <tr><td>AI</td><td>Cloudera AI Registry and AI Inference</td><td>Hosts the <code>Qwen/Qwen2.5-7B-Instruct</code> model for AI Visual.</td></tr>
             </tbody>
           </table>
         </div>
@@ -619,9 +690,10 @@
           <li>An AWC environment with DataFlow, Lakehouse Engine, Data Engineering, Workflow Orchestrator, Data Visualization, AI Registry, and AI Inference experiences.</li>
           <li>A Linux host reachable by DataFlow for the dummy data generator.</li>
           <li>An Amazon S3 bucket or COS bucket and an AWS Glue Data Catalog in the region used by the deployment.</li>
-          <li>AWS or COS permissions for the services that read and write data; use least privilege and your organization's approved credential mechanism.</li>
+          <li>An AWS IAM user or role with bucket read/write and Glue catalog permissions, or the equivalent approved COS access. Use least privilege and your organization's credential mechanism.</li>
           <li>Network connectivity between the generator, AWC experiences, object storage, Glue, and the Trino endpoint.</li>
-          <li>For AI Visual, an AI Inference deployment capable of serving <code>Qwen/Qwen2.5-7B-Instruct</code>.</li>
+          <li>A GPU-backed AI Inference deployment capable of serving <code>Qwen/Qwen2.5-7B-Instruct</code>.</li>
+          <li>Access to AWC API Explorer to provision client credentials and exchange them for session tokens.</li>
         </ul>
         <div class="callout warning">
           <strong>⚠️ Before starting:</strong> Replace every placeholder such as <code>&lt;AWS_REGION&gt;</code> and <code>&lt;S3_BUCKET&gt;</code> with values approved for your environment. Do not copy real credentials into repository files, terminal history, screenshots, or this guide.
@@ -649,32 +721,72 @@
         <article class="step" id="step-generator" data-tone="amber">
           <h3><span class="step-icon" aria-hidden="true">🧪</span>Step 1 — Deploy the dummy data generator</h3>
           <p class="step-meta"><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span> Linux host · Bank Branch Analytics assets</p>
+          <p>Run the generator on a Linux host that the DataFlow cluster can reach. The README uses a small <code>t3.small</code> instance (2 vCPUs and 2 GB RAM) as an example; use an organization-approved host and network policy.</p>
           <ol>
-            <li>Clone Cloudera's <a href="https://github.com/cloudera/End2EndLabs">End2EndLabs repository</a> and use the <code>Project-Axon/assets</code> folder, as described in the <a href="README.md#step-1-deploy-the-dummy-data-generator">detailed setup notes</a>.</li>
-            <li>Install the project's requirements in a Python virtual environment and start the generator using its <code>run_all.sh</code> script.</li>
-            <li>Allow the DataFlow cluster to reach the ports used by the generator: <code>8000</code>, <code>8085</code>, <code>5001</code>, <code>5003</code>, <code>5400</code>, and <code>5500</code>.</li>
-            <li>Test at least one endpoint from a network that can reach the host. For example:</li>
-          </ol>
-          <div class="code-sample">
-            <button class="copy-button" type="button" aria-label="Copy curl commands">Copy</button>
-            <span class="copy-status" role="status" aria-live="polite"></span>
-            <pre><code>curl http://&lt;GENERATOR_HOST&gt;:5400/footfall/summary
+            <li>Open ports <code>8000</code>, <code>8085</code>, <code>5001</code>, <code>5003</code>, <code>5400</code>, and <code>5500</code> in the server firewall or security group. Confirm DataFlow can reach them.</li>
+            <li>Install Python and Git, clone Cloudera's <a href="https://github.com/cloudera/End2EndLabs">End2EndLabs repository</a>, then switch to <code>Project-Axon/assets</code>:
+              <pre><code>sudo yum install -y python3 git
+git clone https://github.com/cloudera/End2EndLabs.git
+cd End2EndLabs/Project-Axon/assets</code></pre>
+            </li>
+            <li>Create and activate a virtual environment, install dependencies, and check Flask:
+              <pre><code>python3 -m ensurepip --upgrade
+python3 -m venv venv
+source venv/bin/activate
+pip3 install -r requirements.txt
+python3 -m flask --version</code></pre>
+            </li>
+            <li>Start the generator:
+              <pre><code>bash ../assets/run_all.sh</code></pre>
+            </li>
+            <li>Test the endpoints from a host that can reach the generator. Replace <code>&lt;GENERATOR_HOST&gt;</code> with the host address:
+              <pre><code>curl http://&lt;GENERATOR_HOST&gt;:5400/footfall/summary
 curl http://&lt;GENERATOR_HOST&gt;:8000/campaign-details</code></pre>
-          </div>
-          <p>Record the host, port, and endpoint paths needed for the DataFlow <code>InvokeHTTP</code> processors. Keep the generator host private to the required network.</p>
+            </li>
+          </ol>
+          <p>The campaign endpoint returns JSON such as:</p>
+          <pre><code>{
+  "Budget": 351527.55,
+  "CampaignID": 17,
+  "CampaignName": "Mclean-Tran Loan Offer",
+  "Channel": "Bank Website",
+  "EndDate": "2025-07-21",
+  "SeasonID": 3,
+  "StartDate": "2025-07-14",
+  "Status": "Active"
+}</code></pre>
+          <p>Record each endpoint's host, port, and path for the DataFlow <code>InvokeHTTP</code> processors. Restrict generator access to the required network.</p>
         </article>
 
         <article class="step" id="step-ingest" data-tone="blue">
           <h3><span class="step-icon" aria-hidden="true">🌊</span>Step 2 — Configure DataFlow ingestion</h3>
           <p class="step-meta"><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span> <a href="CDF/">CDF flow definitions</a></p>
           <ol>
-            <li>Import the combined flow from <code>CDF/</code>; it contains the <code>Project-axon-banking</code> process group and data-flow groups.</li>
-            <li>Set the bucket and region parameters, plus the generator host and endpoint values if they are not parameterized.</li>
-            <li>Configure the AWS credentials controller service for S3, or the COS S3-compatible endpoint, COS keys, and path-style access for COS.</li>
-            <li>Enable the record readers and writers required by the imported flow, including the Parquet writer. Start the processors.</li>
+            <li>Open the DataFlow (Flow Management / NiFi) canvas and upload the combined flow definition from <code>CDF/</code>. It creates the <code>Project-axon-banking</code> process group and <code>callcenter-flows</code> subgroup, including <code>InvokeHTTP</code> and <code>PutS3Object</code> processors.</li>
+            <li>Create or edit the process group's parameter context:
+              <div class="table-scroll"><table><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tbody><tr><td><code>s3.bucket</code></td><td>Your S3 or COS bucket name</td></tr><tr><td><code>Region</code></td><td>Bucket region, or the value required by your COS setup</td></tr></tbody></table></div>
+              Set the generator host, port, and endpoint path on each <code>InvokeHTTP</code> processor if the flow does not parameterize them.
+            </li>
+            <li>In the process group's Controller Services, configure <code>AWSCredentialsProviderControllerService</code>:
+              <div class="table-scroll"><table><thead><tr><th>Property</th><th>Amazon S3</th><th>COS</th></tr></thead><tbody><tr><td>Use Default Credentials</td><td><code>false</code></td><td><code>false</code></td></tr><tr><td>Access Key ID / Secret Access Key</td><td>Approved AWS keys</td><td>Keys generated for COS</td></tr><tr><td>Use Anonymous Credentials</td><td><code>false</code></td><td><code>false</code></td></tr><tr><td>Endpoint Override URL</td><td>Leave empty</td><td><code>&lt;COS_S3_ENDPOINT&gt;</code></td></tr><tr><td>Use Path Style Access</td><td>Off</td><td>On</td></tr></tbody></table></div>
+              Enable the credentials service and the flow's readers and writers: <code>JsonTreeReader</code>, <code>JsonRecordSetWriter</code>, <code>AvroReader</code>, <code>AvroRecordSetWriter</code>, and <code>ParquetRecordSetWriter</code>.
+            </li>
+            <li>Check the <code>PutS3Object</code> processor settings:
+              <div class="table-scroll"><table><thead><tr><th>Property</th><th>Value</th></tr></thead><tbody><tr><td>Bucket</td><td><code>#{s3.bucket}</code></td></tr><tr><td>Object Key</td><td><code>s3_flow_data/CCL/callcenter/${filename}</code> (use the prefix in the flow)</td></tr><tr><td>Region</td><td><code>#{Region}</code></td></tr><tr><td>AWS Credentials Provider service</td><td><code>AWSCredentialsProviderControllerService</code></td></tr><tr><td>Resource Transfer Source</td><td>FlowFile Content</td></tr><tr><td>Storage Class</td><td>Standard</td></tr><tr><td>Server Side Encryption</td><td>None</td></tr></tbody></table></div>
+              For COS, also set its S3-compatible endpoint, COS keys, path-style access, and trusted endpoint certificate if the service uses a self-signed certificate.
+            </li>
+            <li>Start the processors and confirm objects appear beneath <code>s3_flow_data/</code>, especially <code>s3_flow_data/CCL/callcenter/</code>.</li>
           </ol>
-          <p>Confirm that Parquet objects appear under the expected <code>s3_flow_data/</code> prefixes in your bucket. The call-center data is expected under <code>s3_flow_data/CCL/callcenter/</code>.</p>
-          <div class="callout info"><strong>✅ Checkpoint:</strong> Use the same storage target, bucket, and region in the catalog, Spark job, and schedule. Mixing targets usually produces empty tables or access errors.</div>
+          <div class="callout info"><strong>✅ Checkpoint:</strong> Keep the bucket, region, and object prefix consistent in Glue and the Spark job. The checked-in Workflow Orchestrator DAG uses AWS Glue and S3 endpoints; a COS deployment needs COS-compatible endpoint handling in the DAG before scheduling.</div>
+          <figure>
+            <img src="images/cdf-aws-credentials.png" alt="DataFlow controller service settings for AWS credentials" loading="lazy">
+            <figcaption>Example credential-controller settings; enter your own approved credentials in the service, not in this guide.</figcaption>
+          </figure>
+          <figure>
+            <img src="images/cdf-puts3object.png" alt="DataFlow PutS3Object processor configuration" loading="lazy">
+            <figcaption>Example PutS3Object settings from the repository README.</figcaption>
+          </figure>
+          <p>For Amazon S3, leave the endpoint override empty and use AWS keys and the bucket's region. For COS, use the COS bucket, S3-compatible endpoint, generated COS keys, path-style access, the region value required by COS, and a certificate trusted by NiFi. Keep the same object-key prefix for either target.</p>
         </article>
 
         <article class="step" id="step-glue" data-tone="cyan">
@@ -686,11 +798,8 @@ curl http://&lt;GENERATOR_HOST&gt;:8000/campaign-details</code></pre>
         <article class="step" id="step-lakehouse" data-tone="violet">
           <h3><span class="step-icon" aria-hidden="true">🔌</span>Step 4 — Connect Lakehouse Engine to Glue</h3>
           <p class="step-meta"><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span> Trino catalog configuration</p>
-          <p>In Lakehouse Engine, add a catalog configuration named <code>glue.properties</code>. Use the access method supported by your environment; the repository setup uses AWS credentials and Glue catalog values.</p>
-          <div class="code-sample">
-            <button class="copy-button" type="button" aria-label="Copy Glue catalog configuration">Copy</button>
-            <span class="copy-status" role="status" aria-live="polite"></span>
-            <pre><code>connector.name=hive
+          <p>In Cloudera Lakehouse Engine, select your cluster and open <strong>Configurations</strong>. Add <code>glue.properties</code>; this creates the Trino catalog named <code>glue</code>. Use approved credentials or the access method supported by your environment.</p>
+          <pre><code>connector.name=hive
 fs.native-s3.enabled=true
 hive.metastore=glue
 hive.metastore.glue.aws-access-key=&lt;AWS_ACCESS_KEY_ID&gt;
@@ -700,51 +809,131 @@ hive.metastore.glue.region=&lt;AWS_REGION&gt;
 s3.aws-access-key=&lt;AWS_ACCESS_KEY_ID&gt;
 s3.aws-secret-key=&lt;AWS_SECRET_ACCESS_KEY&gt;
 s3.region=&lt;AWS_REGION&gt;</code></pre>
-          </div>
-          <p>For COS, keep the Glue metastore settings and configure the <code>s3.*</code> endpoint, keys, region, and path-style access for COS. Test the connection and apply the configuration.</p>
+          <p>When data is in Cloudera Object Store (COS), keep the <code>hive.metastore.glue.*</code> settings and replace the <code>s3.*</code> values with COS settings:</p>
+          <pre><code>s3.endpoint=&lt;COS_S3_ENDPOINT&gt;
+s3.path-style-access=true
+s3.aws-access-key=&lt;COS_ACCESS_KEY&gt;
+s3.aws-secret-key=&lt;COS_SECRET_KEY&gt;
+s3.region=&lt;COS_REGION_VALUE&gt;</code></pre>
+          <p>Click <strong>Test Connection</strong>. Wait for <strong>Connection test succeeded</strong>, then select <strong>Apply Changes</strong>.</p>
+          <figure>
+            <img src="images/cle-glue-properties.png" alt="Lakehouse Engine Glue catalog configuration" loading="lazy">
+            <figcaption>Example Glue catalog settings in Lakehouse Engine.</figcaption>
+          </figure>
         </article>
 
         <article class="step" id="step-tables" data-tone="blue">
           <h3><span class="step-icon" aria-hidden="true">🧾</span>Step 5 — Create databases and external tables</h3>
           <p class="step-meta"><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span> <a href="CLE/">CLE SQL files</a></p>
+          <p>Create the Glue databases and external tables with either Cloudera Data Explorer (CDX/Hue) or the Trino CLI.</p>
+          <h4>Option A: Run the SQL in Data Explorer</h4>
           <ol>
-            <li>In Cloudera Data Explorer, connect to the Lakehouse Engine catalog and run <code>CLE/create_queries.txt</code> in order; or use the Trino CLI flow in the README.</li>
-            <li>For <code>CLE/glue_catalog_database_setup.sql</code>, substitute the bucket placeholder before executing. Trino does not expand shell variables inside SQL by itself.</li>
-            <li>When using the CLI, exchange AWC access-key credentials for a time-limited session token and pass it with <code>--access-token</code>.</li>
-            <li>Verify the call-center source table returns data:</li>
+            <li>Open Cloudera Data Explorer and select the Lakehouse Engine (Trino) connection.</li>
+            <li>Run the queries in <code>CLE/create_queries.txt</code> in order. The Glue database and tables are created by these queries.</li>
           </ol>
-          <div class="code-sample">
-            <button class="copy-button" type="button" aria-label="Copy SQL queries">Copy</button>
-            <span class="copy-status" role="status" aria-live="polite"></span>
-            <pre><code>SELECT count(*) FROM glue.callcenter_data_s3.callcenter_interaction;
+          <h4 id="get-an-awc-access-token">Option B: Run the SQL with Trino CLI</h4>
+          <p>The CLI uses a short-lived AWC session token as <code>--access-token</code>. The CDE and CDV connection setup use the same access-key provisioning and token-exchange calls.</p>
+          <ol>
+            <li>In AWC API Explorer, open <strong>AWC Auth → Access Keys → Provision access key credentials</strong>. Run the call and securely save the returned <code>client_id</code> and <code>client_secret</code>; the secret is shown once.
+              <figure><img src="images/provision_keys.png" alt="AWC API Explorer provisioning access key credentials" loading="lazy"><figcaption>Provision the client credentials in AWC API Explorer.</figcaption></figure>
+            </li>
+            <li>Run <strong>Exchange access key credentials for a session token</strong> with the client ID and secret. Copy the returned <code>access_token</code> and export it in your terminal:
+              <pre><code>export TRINO_TOKEN="&lt;ACCESS_TOKEN&gt;"</code></pre>
+              <figure><img src="images/generate_auth_token.png" alt="AWC API Explorer exchanging client credentials for a session token" loading="lazy"><figcaption>Exchange client credentials for a short-lived access token.</figcaption></figure>
+            </li>
+            <li>The token expires (up to 60 minutes in the documented setup). Exchange it again if a later request returns an authentication error. Review the Cloudera docs for <a href="https://docs.cloudera.com/cloudera-lakehouse-engine/2.0/bi-tools/topics/cle-create-awc-client.html">creating an AWC client for Lakehouse Engine</a>, <a href="https://docs.cloudera.com/cloudera-workflow-orchestrator/2.0/connecting-to-cloudera-providers/topics/cwo-managing-awc-access-keys.html">managing AWC access keys in Workflow Orchestrator</a>, and <a href="https://docs.cloudera.com/cloudera-anywhere-cloud/2.0/apps-and-ai/topics/awc-access-keys-api-tokens-overview.html">AWC access keys and API tokens</a>.</li>
+            <li>From the <code>CLE/</code> directory, set the bucket name and substitute it into the SQL file. Trino does not expand shell variables inside SQL:
+              <pre><code>cd CLE
+export S3_BUCKET="&lt;S3_OR_COS_BUCKET&gt;"
+envsubst '${S3_BUCKET}' &lt; glue_catalog_database_setup.sql &gt; setup_final.sql</code></pre>
+            </li>
+            <li>Run the generated SQL with your Trino endpoint and token:
+              <pre><code>./trino-cli-executable.jar \
+  &lt;TRINO_ENDPOINT&gt; \
+  --user admin \
+  --access-token "$TRINO_TOKEN" \
+  --catalog glue \
+  --file setup_final.sql \
+  2&gt;&amp;1 | tee glue_setup.log</code></pre>
+            </li>
+            <li>Verify the source table has rows:</li>
+          </ol>
+          <pre><code>SELECT count(*) FROM glue.callcenter_data_s3.callcenter_interaction;
 SELECT * FROM glue.callcenter_data_s3.callcenter_interaction LIMIT 10;</code></pre>
-          </div>
-          <p>If there are no rows, compare the Glue table location with the actual object prefix, then check region, file format, and permissions.</p>
+          <p>If no rows are returned, compare the Glue table location with the actual object prefix, then check file format, region, and permissions.</p>
         </article>
 
         <article class="step" id="step-summary" data-tone="green">
           <h3><span class="step-icon" aria-hidden="true">⚡</span>Step 6 — Create the CDE Spark summary job</h3>
           <p class="step-meta"><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span> <a href="CDE/">CDE job files</a></p>
+          <p>Update the region, AWS S3 credentials bucket, and compute cluster ID in <code>CDE/CallCenterInteractionSummary_CDE.py</code> before uploading. The shell commands below replace only those quoted values; replace every placeholder first and use your organization's secret-management method for credentials.</p>
+          <pre><code>AWS_REGION="&lt;AWS_REGION&gt;"
+CREDENTIALS_BUCKET="&lt;S3_CREDENTIALS_BUCKET&gt;"
+compute_id="&lt;CDE_COMPUTE_ID&gt;"</code></pre>
+          <p>From the repository root, apply the values to the Python file:</p>
+          <pre><code>sed -i.bak \
+  -e "s|^AWS_REGION = .*|AWS_REGION = \"${AWS_REGION}\"|" \
+  -e "s|^CREDENTIALS_BUCKET = .*|CREDENTIALS_BUCKET = \"${CREDENTIALS_BUCKET}\"|" \
+  -e "s|^compute_id = .*|compute_id = \"${compute_id}\"|" \
+  CDE/CallCenterInteractionSummary_CDE.py
+rm -f CDE/CallCenterInteractionSummary_CDE.py.bak</code></pre>
+          <p>Open Cloudera Data Engineering and create a job using the updated files from <code>CDE/</code>:</p>
+          <div class="table-scroll"><table><thead><tr><th>Setting</th><th>Value</th></tr></thead><tbody><tr><td>Job name</td><td><code>CallcenterInteractionSummary</code></td></tr><tr><td>Application file</td><td><code>CallCenterInteractionSummary_CDE.py</code></td></tr><tr><td>Compute cluster</td><td>Select the <code>compute_id</code> value under Compute Options</td></tr><tr><td>Runtime used in testing</td><td>Spark 4.1.1, Python 3.14, Iceberg 1.11.0, Java 17, Scala 2.13; use a compatible runtime available in your environment</td></tr></tbody></table></div>
+          <p>Set the job arguments (the first value is the interaction date; these flags override the Python file's defaults):</p>
+          <pre><code>{{{interaction_date}}} --glue-database callcenter_data_s3 --source-table callcenter_interaction --summary-table callcenter_interaction_summary --aws-region &lt;AWS_REGION&gt; --credentials-bucket &lt;S3_BUCKET_NAME&gt;</code></pre>
+          <p>Add Spark configurations for the same bucket as <code>CREDENTIALS_BUCKET</code>:</p>
+          <pre><code>spark.dynamicAllocation.initialExecutors=1
+spark.hadoop.fs.s3a.bucket.&lt;S3_BUCKET&gt;.access.key=&lt;AWS_ACCESS_KEY_ID&gt;
+spark.hadoop.fs.s3a.bucket.&lt;S3_BUCKET&gt;.secret.key=&lt;AWS_SECRET_ACCESS_KEY&gt;
+spark.hadoop.fs.s3a.bucket.&lt;S3_BUCKET&gt;.endpoint=s3.&lt;S3_REGION&gt;.amazonaws.com
+spark.hadoop.fs.s3a.bucket.&lt;S3_BUCKET&gt;.aws.credentials.provider=org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider</code></pre>
+          <p>For COS, use its bucket, endpoint, keys, and path-style access instead:</p>
+          <pre><code>spark.hadoop.fs.s3a.bucket.&lt;COS_BUCKET&gt;.endpoint=&lt;COS_S3_ENDPOINT&gt;
+spark.hadoop.fs.s3a.bucket.&lt;COS_BUCKET&gt;.path.style.access=true
+spark.hadoop.fs.s3a.bucket.&lt;COS_BUCKET&gt;.access.key=&lt;COS_ACCESS_KEY&gt;
+spark.hadoop.fs.s3a.bucket.&lt;COS_BUCKET&gt;.secret.key=&lt;COS_SECRET_KEY&gt;</code></pre>
+          <div class="callout warning"><strong>⚠️ COS compatibility:</strong> These settings configure Spark's S3A access only. The checked-in <code>CallCenterInteractionSummary_CDE.py</code> also creates boto3 clients for AWS Glue and S3; COS may require adapting those endpoints or using the repository's Ozone-aware <a href="CDE/CallCenterSummary_Ozone.py">CDE/CallCenterSummary_Ozone.py</a> job.</div>
           <ol>
-            <li>Update the region, credentials bucket, and compute ID in <code>CDE/CallCenterInteractionSummary_CDE.py</code> before uploading. Keep secrets in CDE's approved secret/configuration mechanism.</li>
-            <li>Create a job named <code>CallcenterInteractionSummary</code> using that Python file and select the configured compute cluster.</li>
-            <li>Pass the interaction date as the first argument, followed by the Glue database, source table, summary table, region, and credentials bucket options. Use the values documented in the README, substituted for your environment.</li>
-            <li>Configure the bucket-specific S3A endpoint and credentials. For COS, use the COS endpoint and enable path-style access.</li>
-            <li>Run the job once and confirm it succeeds. Query <code>callcenter_interaction_summary</code> from Data Explorer.</li>
+            <li>Run the job once. Confirm its status is <strong>Succeeded</strong> and <code>callcenter_interaction_summary</code> is queryable from Data Explorer.</li>
           </ol>
           <div class="callout warning"><strong>⚠️ Replacement behavior:</strong> The job writes the selected date partition under the summary table location. Confirm its target bucket and prefix before first execution.</div>
+          <figure>
+            <img src="images/cde-job.png" alt="Cloudera Data Engineering job configuration" loading="lazy">
+            <figcaption>Example job runtime, arguments, and Spark configuration panels.</figcaption>
+          </figure>
         </article>
 
         <article class="step" id="step-schedule" data-tone="cyan">
           <h3><span class="step-icon" aria-hidden="true">⏱️</span>Step 7 — Schedule with Workflow Orchestrator</h3>
           <p class="step-meta"><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span> <a href="CWO/Dag_job_glue.py">CWO DAG</a></p>
+          <p>Set the DAG's AWS region, source S3 URI, and CDE compute cluster ID in <code>CWO/Dag_job_glue.py</code>. Use the same compute ID as the summary job and replace placeholders before running:</p>
+          <pre><code>AWS_REGION="&lt;AWS_REGION&gt;"
+SOURCE_S3_LOCATION="s3://&lt;S3_BUCKET&gt;/s3_flow_data/CCL/callcenter/"
+compute_id="&lt;CDE_COMPUTE_ID&gt;"</code></pre>
+          <p>Use the same S3 bucket as the CDE job's credentials bucket; the DAG derives the bucket from this URI and passes it to the job.</p>
+          <div class="callout warning"><strong>⚠️ Storage target:</strong> The checked-in DAG calls regional AWS Glue and S3 endpoints directly. It is ready for AWS S3; adapt its Glue/S3 client and filesystem endpoints before scheduling against COS.</div>
+          <p>From the repository root, apply the values to the DAG file:</p>
+          <pre><code>sed -i.bak \
+  -e "s|^AWS_REGION = .*|AWS_REGION = \"${AWS_REGION}\"|" \
+  -e "s|^SOURCE_S3_LOCATION = .*|SOURCE_S3_LOCATION = \"${SOURCE_S3_LOCATION}\"|" \
+  -e "s|^compute_id = .*|compute_id = \"${compute_id}\"|" \
+  CWO/Dag_job_glue.py
+rm -f CWO/Dag_job_glue.py.bak</code></pre>
+          <p>Upload the updated DAG to Cloudera Workflow Orchestrator, then create these Airflow connections before running it:</p>
+          <h4><code>awc-cde</code> — Workflow Orchestrator to Data Engineering</h4>
+          <p>Use the <code>client_id</code> and <code>client_secret</code> from <a href="#get-an-awc-access-token">AWC access-key provisioning</a> as the access key ID and secret.</p>
+          <div class="table-scroll"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody><tr><td>Connection ID</td><td><code>awc-cde</code></td></tr><tr><td>Connection Type</td><td>CDE Job Management API (Cloudera AWC)</td></tr><tr><td>Host</td><td>CDE Jobs API URL, without <code>https://</code></td></tr><tr><td>Access Key ID / Secret</td><td>Provisioned <code>client_id</code> / <code>client_secret</code></td></tr><tr><td>Port / Scheme</td><td><code>443</code> / <code>https</code></td></tr><tr><td>AWC Console URL</td><td>Your AWC Console URL</td></tr><tr><td>Default Compute Cluster</td><td>The Spark compute cluster configured in Data Engineering</td></tr></tbody></table></div>
+          <h4><code>aws_glue</code> — Workflow Orchestrator to AWS Glue</h4>
+          <div class="table-scroll"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody><tr><td>Connection ID</td><td><code>aws_glue</code></td></tr><tr><td>Connection Type</td><td>Amazon Web Services</td></tr><tr><td>AWS Access Key ID / Secret</td><td>Approved AWS credentials with Glue catalog access</td></tr></tbody></table></div>
           <ol>
-            <li>Set <code>AWS_REGION</code>, <code>SOURCE_S3_LOCATION</code>, and the same CDE <code>compute_id</code> in <code>CWO/Dag_job_glue.py</code>, then upload the DAG.</li>
-            <li>Create the <code>awc-cde</code> connection using the CDE Jobs API endpoint and AWC access-key client credentials.</li>
-            <li>Create the <code>aws_glue</code> connection with approved AWS credentials or the environment's supported role-based access.</li>
-            <li>Confirm the CDE job name, connections, and schedule. Unpause the DAG only after a successful manual job run and verify the first scheduled run.</li>
+            <li>Check the DAG's job name (<code>CallcenterInteractionSummary</code>), CDE Airflow connection, and schedule. The checked-in DAG declares <code>30 16 * * *</code>; verify its timezone and change it if your operations require a different schedule.</li>
+            <li>Unpause the DAG after a successful manual job run. Confirm the first scheduled run triggers the Spark job.</li>
           </ol>
-          <p>The DAG discovers dates in the source Parquet data and selects the earliest date without a summary partition. It skips the CDE job when there is no missing date.</p>
+          <p>The DAG discovers dates in the source Parquet data and selects the earliest date without a summary partition. It skips the CDE job if there is no missing date.</p>
+          <figure>
+            <img src="images/cwo_dag.png" alt="Workflow Orchestrator DAG run for the summary job" loading="lazy">
+            <figcaption>Example Workflow Orchestrator run and job status.</figcaption>
+          </figure>
         </article>
       </section>
 
@@ -754,20 +943,40 @@ SELECT * FROM glue.callcenter_data_s3.callcenter_interaction LIMIT 10;</code></p
         <article class="step" id="step-ranger" data-tone="violet">
           <h3><span class="step-icon" aria-hidden="true">🛡️</span>Step 8 — Configure Data Visualization access</h3>
           <p class="step-meta"><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span> Ranger service policies</p>
-          <p>Set up the Data Visualization service policies required by your deployment and grant access only to the intended users, groups, and service identities.</p>
-          <div class="callout warning"><strong>⚠️ Review before applying:</strong> The README's example policies use wildcard resources and broad permissions. Treat these as environment-specific examples, not a least-privilege default; have your Ranger/security owner define and approve the exact resources and permissions.</div>
-          <p>The reference setup names the policies <code>connection</code>, <code>connection_2</code>, <code>dashboards</code>, and <code>collections</code>. Use the screenshots in <code>images/ranger_policy*.png</code> only as configuration references.</p>
+          <p>In Ranger Service Manager, open the Apache Ranger service used by Data Visualization (the README example is <code>coedemoga-cdv-dataviz</code>) and create these four Access Policies:</p>
+          <div class="table-scroll"><table><thead><tr><th>Policy name</th><th>Resources in the README example</th></tr></thead><tbody><tr><td><code>connection</code></td><td>Data Connection: <code>*</code></td></tr><tr><td><code>connection_2</code></td><td>System: <code>*</code></td></tr><tr><td><code>dashboards</code></td><td>Data Connection: <code>*</code>; Dataset: <code>*</code></td></tr><tr><td><code>collections</code></td><td>Collection: <code>*</code></td></tr></tbody></table></div>
+          <ol>
+            <li>Add only the users, groups, and service identities that need access.</li>
+            <li>Review the resource scope and grant the necessary permissions. The README example uses <code>*</code> resources and <strong>Select All</strong>; these are broad permissions, not a least-privilege default.</li>
+            <li>Enable the policies and retain audit logging after your Ranger/security owner approves the exact scope.</li>
+          </ol>
+          <div class="callout warning"><strong>⚠️ Review before applying:</strong> Do not copy wildcard resources or broad permissions into a production environment without explicit security approval. Narrow resources, users, and permissions to the needs of your deployment.</div>
+          <div class="screenshot-grid">
+            <figure><img src="images/ranger_policy1.png" alt="Ranger Data Visualization access policy example 1" loading="lazy"><figcaption>Example Ranger policy configuration.</figcaption></figure>
+            <figure><img src="images/ranger_policy2.png" alt="Ranger Data Visualization access policy example 2" loading="lazy"><figcaption>Example Ranger policy configuration.</figcaption></figure>
+            <figure><img src="images/ranger_policy3.png" alt="Ranger Data Visualization access policy example 3" loading="lazy"><figcaption>Example Ranger policy configuration.</figcaption></figure>
+            <figure><img src="images/ranger_policy4.png" alt="Ranger Data Visualization access policy example 4" loading="lazy"><figcaption>Example Ranger policy configuration.</figcaption></figure>
+          </div>
         </article>
 
         <article class="step" id="step-connection" data-tone="blue">
           <h3><span class="step-icon" aria-hidden="true">🔗</span>Step 9 — Connect Data Visualization to Trino</h3>
           <p class="step-meta"><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span> <span class="role user"><span aria-hidden="true">✅</span> Analyst</span></p>
-          <p>Create a Trino connection in Data Visualization using your Lakehouse Engine endpoint, port <code>443</code>, SSL, and the authentication mode configured in your environment. The README describes JWT authentication.</p>
-          <ul>
-            <li>The exchanged AWC <code>access_token</code> is time-limited (up to 60 minutes in the documented setup); renew it when authentication expires.</li>
-            <li>The README also describes using the <code>hadoop-jwt</code> browser session cookie for a longer-lived session. Treat session cookies as credentials: do not copy them into files, screenshots, chats, or source control. Follow your organization's policy for service authentication.</li>
-            <li>Test the connection before saving it. Do not disable certificate validation outside of a controlled test environment.</li>
-          </ul>
+          <p>Use JWT authentication. You can paste the AWC <code>access_token</code> from step 5; it expires in up to 60 minutes, so exchange it again when authentication expires.</p>
+          <p>For a longer-lived browser session, copy the <code>hadoop-jwt</code> cookie after signing in to AWC:</p>
+          <ol>
+            <li>Open browser Developer Tools and choose <strong>Application → Cookies</strong> (or <strong>Storage → Cookies</strong> in Firefox).</li>
+            <li>Select the AWC Console site and copy the <code>hadoop-jwt</code> cookie value.</li>
+            <li>Use it only in the JWT field for your approved connection. Treat the cookie as a credential; never put it in screenshots, chats, terminal logs, or source control.</li>
+          </ol>
+          <figure><img src="images/hadoop-jwt.png" alt="Browser developer tools showing the hadoop-jwt session cookie" loading="lazy"><figcaption>Locate the signed-in AWC session cookie in browser storage.</figcaption></figure>
+          <p>In Data Visualization, open <strong>Data → New connection</strong> and configure the Trino connection:</p>
+          <div class="table-scroll"><table><thead><tr><th>Tab</th><th>Setting</th><th>Value</th></tr></thead><tbody><tr><td>Basic</td><td>Connection type</td><td>Trino</td></tr><tr><td>Basic</td><td>Connection name</td><td>For example, <code>trino-test</code></td></tr><tr><td>Basic</td><td>Hostname / port</td><td>Lakehouse Engine endpoint / <code>443</code></td></tr><tr><td>Basic</td><td>Username</td><td>The user configured for Trino (the README example uses <code>admin</code>)</td></tr><tr><td>Advanced</td><td>Socket type</td><td>SSL with certificate</td></tr><tr><td>Advanced</td><td>Allow Common Name - Host Name Mismatch</td><td>Enable only if required by your certificate</td></tr><tr><td>Advanced</td><td>Authentication mode</td><td>JWT</td></tr><tr><td>Advanced</td><td>JWT</td><td>Short-lived access token or approved <code>hadoop-jwt</code> session cookie</td></tr><tr><td>Advanced</td><td>Socket timeout</td><td><code>60</code></td></tr></tbody></table></div>
+          <p>Select <strong>Test</strong>, then <strong>Save</strong>. Do not disable certificate validation outside a controlled test environment.</p>
+          <div class="screenshot-grid">
+            <figure><img src="images/cdv-trino-basic.png" alt="Data Visualization Trino connection basic settings" loading="lazy"><figcaption>Basic Trino connection settings.</figcaption></figure>
+            <figure><img src="images/cdv-trino-advanced.png" alt="Data Visualization Trino connection advanced settings" loading="lazy"><figcaption>Advanced authentication and TLS settings.</figcaption></figure>
+          </div>
         </article>
 
         <article class="step" id="step-dashboards" data-tone="green">
@@ -779,8 +988,12 @@ SELECT * FROM glue.callcenter_data_s3.callcenter_interaction LIMIT 10;</code></p
             <li>Open the Branch Performance Dashboard. Check its branch and date filters, general analysis and department tabs, and call-center summary.</li>
           </ol>
           <figure>
-            <img src="images/cdv-branch-dashboard.png" alt="Branch Performance dashboard in Cloudera Data Visualization">
+            <img src="images/cdv-branch-dashboard.png" alt="Branch Performance dashboard in Cloudera Data Visualization" loading="lazy">
             <figcaption>Repository screenshot of the Branch Performance Dashboard.</figcaption>
+          </figure>
+          <figure>
+            <img src="images/cdv_ai_visual.png" alt="AI Visual dashboard in Cloudera Data Visualization" loading="lazy">
+            <figcaption>Repository screenshot of the AI Visual dashboard.</figcaption>
           </figure>
         </article>
 
@@ -788,12 +1001,21 @@ SELECT * FROM glue.callcenter_data_s3.callcenter_interaction LIMIT 10;</code></p
           <h3><span class="step-icon" aria-hidden="true">✨</span>Step 11 — Enable AI Visual</h3>
           <p class="step-meta"><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span> setup · <span class="role user"><span aria-hidden="true">✅</span> Analyst</span> usage</p>
           <ol>
-            <li>Import <code>Qwen/Qwen2.5-7B-Instruct</code> into AI Registry and deploy it using the arguments in <code>CAI/model_args.txt</code>.</li>
-            <li>Record the model endpoint, model ID, and access token in your approved secret store.</li>
-            <li>In Data Visualization, enable AI features and AI Visual. Create a Cloudera AI Inference completion profile with the endpoint, token, model, and settings documented in the README.</li>
-            <li>Test and save the profile, make it the default, then ask a question in the AI Visual dashboard to confirm responses.</li>
+            <li>Import <code>Qwen/Qwen2.5-7B-Instruct</code> from Hugging Face into Cloudera AI Registry. Deploy it on Cloudera AI Inference using the arguments in <code>CAI/model_args.txt</code>:
+              <pre><code>--dtype half --tensor-parallel-size 1 --max-model-len 8192 --gpu-memory-utilization 0.85 --enforce-eager --enable-prefix-caching --enable-chunked-prefill --max-num-batched-tokens 1024</code></pre>
+            </li>
+            <li>Record the model endpoint URL, model ID, and access token in your approved secret store.</li>
+            <li>In Data Visualization, open <strong>Site Settings → AI Settings → General</strong>, then enable <strong>AI features</strong> and <strong>AI Visual</strong>.</li>
+            <li>Open <strong>AI Settings → Completion</strong>, choose <strong>Create Profile</strong>, and enter:
+              <div class="table-scroll"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody><tr><td>Name</td><td><code>CDVAI</code></td></tr><tr><td>Engine</td><td>Cloudera AI Inference</td></tr><tr><td>API Key</td><td>Model access token from the approved secret store</td></tr><tr><td>Service URL</td><td>Model endpoint URL</td></tr><tr><td>Maximum tokens</td><td><code>4000</code></td></tr><tr><td>Verify SSL certificates</td><td>Off only for controlled testing; enable with a valid trusted certificate otherwise</td></tr><tr><td>Model</td><td><code>Qwen/Qwen2.5-7B-Instruct</code></td></tr><tr><td>Temperature</td><td><code>1</code></td></tr><tr><td>Enable Streaming Responses</td><td>On</td></tr></tbody></table></div>
+            </li>
+            <li>Select <strong>Test</strong>, then <strong>Save</strong>, and make the profile the default. Open the AI Visual dashboard and ask a question to confirm it returns a response.</li>
           </ol>
           <div class="callout warning"><strong>🧪 Testing setting:</strong> The README records SSL verification disabled during testing. Enable certificate verification for non-test use with a valid trusted certificate.</div>
+          <figure>
+            <img src="images/cdv-ai-profile.png" alt="Data Visualization AI completion profile settings" loading="lazy">
+            <figcaption>Example completion profile for Cloudera AI Inference.</figcaption>
+          </figure>
         </article>
       </section>
 
@@ -853,7 +1075,7 @@ SELECT * FROM glue.callcenter_data_s3.callcenter_interaction LIMIT 10;</code></p
               <tr><td><a href="README.md"><code>README.md</code></a></td><td>Full setup details, commands, connection settings, and references.</td></tr>
               <tr><td><a href="CDF/"><code>CDF/</code></a></td><td>DataFlow flow definitions.</td></tr>
               <tr><td><a href="CLE/"><code>CLE/</code></a></td><td>Glue catalog SQL and query files.</td></tr>
-              <tr><td><a href="CDE/"><code>CDE/</code></a></td><td>Call-center summary job and its dependency bundle.</td></tr>
+              <tr><td><a href="CDE/"><code>CDE/</code></a></td><td>AWS-based call-center summary job, Ozone-aware variant, and dependency bundle.</td></tr>
               <tr><td><a href="CWO/Dag_job_glue.py"><code>CWO/Dag_job_glue.py</code></a></td><td>Workflow Orchestrator DAG.</td></tr>
               <tr><td><a href="CDV/"><code>CDV/</code></a></td><td>Dashboard and AI visual definitions.</td></tr>
               <tr><td><a href="CAI/model_args.txt"><code>CAI/model_args.txt</code></a></td><td>AI inference model deployment arguments.</td></tr>
@@ -908,31 +1130,56 @@ SELECT * FROM glue.callcenter_data_s3.callcenter_interaction LIMIT 10;</code></p
       if (!copied) throw new Error("Clipboard access is unavailable.");
     }
 
-    for (const codeSample of document.querySelectorAll(".code-sample")) {
-      const button = codeSample.querySelector(".copy-button");
-      const code = codeSample.querySelector("pre code");
-      const copyStatus = codeSample.querySelector(".copy-status");
+    for (const pre of document.querySelectorAll("pre")) {
+      const code = pre.querySelector("code");
+      if (!code) continue;
+
+      const codeSample = document.createElement("div");
+      codeSample.className = "code-sample";
+      pre.before(codeSample);
+      codeSample.append(pre);
+
+      const button = document.createElement("button");
+      button.className = "copy-button";
+      button.type = "button";
+      button.setAttribute("aria-label", "Copy code");
+      button.dataset.tooltip = "Copy";
+      button.innerHTML = '<svg class="copy-icon--copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><svg class="copy-icon--check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg>';
+
+      const copyStatus = document.createElement("span");
+      copyStatus.className = "copy-status";
+      copyStatus.setAttribute("role", "status");
+      copyStatus.setAttribute("aria-live", "polite");
+      codeSample.append(button, copyStatus);
+
       let resetStatus;
 
       button.addEventListener("click", async () => {
         window.clearTimeout(resetStatus);
         button.disabled = true;
-        button.textContent = "Copying…";
+        button.dataset.tooltip = "Copying";
+        button.setAttribute("aria-label", "Copying code");
         copyStatus.textContent = "Copying code to clipboard.";
 
         try {
           await copyText(code.textContent);
-          button.textContent = "Copied";
+          button.dataset.state = "copied";
+          button.dataset.tooltip = "Copied";
+          button.setAttribute("aria-label", "Copied to clipboard");
           copyStatus.textContent = "Copied to clipboard.";
         } catch {
-          button.textContent = "Retry copy";
+          button.dataset.state = "error";
+          button.dataset.tooltip = "Retry";
+          button.setAttribute("aria-label", "Copy failed; retry");
           copyStatus.textContent = "Copy failed. Select the code and copy it manually.";
         } finally {
           button.disabled = false;
         }
 
         resetStatus = window.setTimeout(() => {
-          button.textContent = "Copy";
+          delete button.dataset.state;
+          button.dataset.tooltip = "Copy";
+          button.setAttribute("aria-label", "Copy code");
           copyStatus.textContent = "";
         }, 2000);
       });
