@@ -4,7 +4,7 @@ An end-to-end analytics pipeline on **Cloudera Anywhere Cloud (AWC)** that turns
 
 Every Cloudera service runs as its own AWC experience. All data stays in one place, either **Amazon S3** or **Cloudera Object Store (COS, Ozone-based)**, and all metadata stays in one place, the **AWS Glue Data Catalog**.
 
-For a searchable, role-based walkthrough, open the [Bank Branch Analytics user guide](user-guide.html).
+For the hosted, searchable walkthrough, open the [Bank Branch Analytics user guide](https://kuldeepsahu1105.github.io/cloudera-awc-usecase-artifacts/user-guide.html#step-generator) ([source](user-guide.html)).
 
 ---
 
