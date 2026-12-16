@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A role-aware guide to setting up and using the Bank Branch Analytics pipeline on Cloudera Anywhere Cloud.">
+  <meta name="theme-color" content="#111a2e">
+  <title>Bank Branch Analytics — Cloudera AWC user guide</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d293b;
+      --muted: #526176;
+      --line: #dce3ec;
+      --paper: #f7f9fc;
+      --white: #fff;
+      --navy: #111a2e;
+      --nav: #202c40;
+      --nav-muted: #bdc9d9;
+      --green: #07875d;
+      --green-soft: #eaf8f1;
+      --blue: #155eef;
+      --blue-soft: #edf4ff;
+      --amber: #80540b;
+      --amber-soft: #fff6df;
+      --violet: #6d28d9;
+      --violet-soft: #f1eafe;
+      --cyan: #0e7490;
+      --cyan-soft: #e8faff;
+      --orange: #9a3412;
+      --orange-soft: #fff4e8;
+      --code: #f0f3f8;
+      --focus: #76c8ff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      scroll-behavior: smooth;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 1rem;
+      line-height: 1.65;
+    }
+
+    a { color: #0649c7; }
+    a:hover { color: #00399e; }
+    a:focus-visible, button:focus-visible, input:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    .topbar {
+      align-items: center;
+      background: var(--navy);
+      color: #fff;
+      display: flex;
+      gap: 1.25rem;
+      justify-content: space-between;
+      min-height: 4.5rem;
+      padding: .8rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    .brand {
+      align-items: center;
+      display: flex;
+      gap: .9rem;
+      min-width: 0;
+    }
+
+    .brand h1 {
+      font-size: clamp(1rem, 2vw, 1.35rem);
+      letter-spacing: -.025em;
+      line-height: 1.2;
+      margin: 0;
+    }
+
+    .guide-tag {
+      background: #07875d;
+      border-radius: 999px;
+      color: #fff;
+      font-size: .82rem;
+      font-weight: 750;
+      line-height: 1;
+      padding: .55rem .85rem;
+      white-space: nowrap;
+    }
+
+    .header-tools {
+      align-items: center;
+      display: flex;
+      gap: .65rem;
+    }
+
+    .search-wrap { position: relative; }
+
+    .search-wrap input {
+      background: #202c40;
+      border: 1px solid #40506a;
+      border-radius: .65rem;
+      color: #fff;
+      font: inherit;
+      min-height: 2.75rem;
+      padding: .55rem .8rem .55rem 2.35rem;
+      width: min(24vw, 18rem);
+    }
+
+    .search-wrap input::placeholder { color: #c1ccdc; }
+
+    .search-icon {
+      color: #c1ccdc;
+      left: .8rem;
+      pointer-events: none;
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .menu-button {
+      background: transparent;
+      border: 1px solid #52627a;
+      border-radius: .55rem;
+      color: #fff;
+      cursor: pointer;
+      display: none;
+      font: inherit;
+      min-height: 2.75rem;
+      padding: .45rem .7rem;
+    }
+
+    .search-status {
+      color: #d6e0ed;
+      font-size: .8rem;
+      min-width: 4.5rem;
+      text-align: right;
+    }
+
+    .page {
+      display: grid;
+      grid-template-columns: 17.5rem minmax(0, 1fr);
+      min-height: calc(100vh - 4.5rem);
+    }
+
+    .sidebar {
+      background: var(--nav);
+      color: var(--nav-muted);
+      height: calc(100vh - 4.5rem);
+      overflow-y: auto;
+      padding: 1.7rem 1rem 2rem;
+      position: sticky;
+      top: 4.5rem;
+    }
+
+    .nav-group + .nav-group { margin-top: 1.65rem; }
+
+    .nav-label {
+      color: #8fa0b8;
+      font-size: .72rem;
+      font-weight: 800;
+      letter-spacing: .12em;
+      margin: 0 .65rem .5rem;
+      text-transform: uppercase;
+    }
+
+    .nav-label--operator { color: #c4a7ff; }
+    .nav-label--analyst { color: #6ee7b7; }
+    .nav-label--reference { color: #7dd3e8; }
+    .nav-icon { letter-spacing: normal; margin-right: .25rem; }
+
+    .nav-link {
+      border-radius: .5rem;
+      color: var(--nav-muted);
+      display: block;
+      font-size: .92rem;
+      line-height: 1.35;
+      padding: .55rem .65rem;
+      text-decoration: none;
+    }
+
+    .nav-link:hover, .nav-link[aria-current="location"] {
+      background: #2d3b51;
+      color: #fff;
+    }
+
+    .nav-link[aria-current="location"] { box-shadow: inset 3px 0 #53d3a0; }
+
+    main {
+      margin: 0 auto;
+      max-width: 78rem;
+      min-width: 0;
+      padding: clamp(2rem, 5vw, 4.5rem) clamp(1.25rem, 5vw, 4.5rem) 5rem;
+      width: 100%;
+    }
+
+    .intro {
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 2.5rem;
+      padding-bottom: 2rem;
+    }
+
+    .intro h2 {
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      letter-spacing: -.045em;
+      line-height: 1.08;
+      margin: 0 0 1rem;
+      max-width: 18ch;
+    }
+
+    .intro p {
+      color: #39485e;
+      font-size: 1.15rem;
+      margin: 0;
+      max-width: 72ch;
+    }
+
+    .intro-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .75rem 1.2rem;
+      margin-top: 1.1rem;
+    }
+
+    .intro-links a { font-weight: 700; }
+
+    section {
+      margin: 0 0 3.5rem;
+      scroll-margin-top: 6rem;
+    }
+
+    section h2 {
+      border-bottom: 2px solid var(--line);
+      font-size: clamp(1.55rem, 2.4vw, 2rem);
+      letter-spacing: -.03em;
+      line-height: 1.2;
+      margin: 0 0 1.15rem;
+      padding-bottom: .75rem;
+    }
+
+    section h3 {
+      font-size: 1.25rem;
+      letter-spacing: -.015em;
+      line-height: 1.3;
+      margin: 2rem 0 .65rem;
+    }
+
+    section h4 {
+      font-size: 1.03rem;
+      margin: 1.35rem 0 .45rem;
+    }
+
+    p { margin: .55rem 0 1rem; }
+    li { margin: .25rem 0; }
+    ul, ol { padding-left: 1.35rem; }
+
+    .callout {
+      border: 1px solid #a9e8ca;
+      border-radius: .8rem;
+      margin: 1.2rem 0;
+      padding: 1rem 1.2rem;
+    }
+
+    .callout > :last-child { margin-bottom: 0; }
+    .callout > :first-child { margin-top: 0; }
+    .callout.success { background: var(--green-soft); border-color: #8de0b8; }
+    .callout.success strong { color: #126344; }
+    .callout.info { background: var(--cyan-soft); border-color: #78dce8; }
+    .callout.info strong { color: #0b6178; }
+    .callout.warning { background: var(--orange-soft); border-color: #fdba74; }
+    .callout.warning strong { color: var(--orange); }
+    .callout strong { color: #18243a; }
+
+    .role {
+      border-radius: .35rem;
+      display: inline-block;
+      font-size: .76rem;
+      font-weight: 850;
+      letter-spacing: .04em;
+      line-height: 1.2;
+      padding: .32rem .55rem;
+      text-transform: uppercase;
+      vertical-align: .08em;
+    }
+
+    .role.admin { background: var(--violet-soft); color: var(--violet); }
+    .role.user { background: #dff8ec; color: #08744f; }
+
+    .step h3 {
+      align-items: center;
+      display: flex;
+      gap: .65rem;
+    }
+
+    .step-icon {
+      align-items: center;
+      border-radius: .65rem;
+      display: inline-flex;
+      flex: 0 0 2.25rem;
+      font-size: 1.15rem;
+      height: 2.25rem;
+      justify-content: center;
+    }
+
+    .step[data-tone="amber"] .step-icon { background: #fff0d6; }
+    .step[data-tone="blue"] .step-icon { background: #e7efff; }
+    .step[data-tone="cyan"] .step-icon { background: #dff8fb; }
+    .step[data-tone="violet"] .step-icon { background: #efe7ff; }
+    .step[data-tone="green"] .step-icon { background: #dff8ec; }
+
+    .table-scroll { overflow-x: auto; }
+
+    table {
+      border-collapse: collapse;
+      margin: 1rem 0 1.4rem;
+      min-width: 34rem;
+      text-align: left;
+      width: 100%;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: .7rem .8rem;
+      vertical-align: top;
+    }
+
+    th { background: #edf1f7; color: #39485e; font-weight: 750; }
+    td:first-child { font-weight: 650; }
+
+    code {
+      background: var(--code);
+      border-radius: .25rem;
+      color: #b42345;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: .9em;
+      overflow-wrap: anywhere;
+      padding: .12rem .32rem;
+    }
+
+    pre {
+      background: #141d2e;
+      border: 1px solid #29374d;
+      border-radius: .65rem;
+      color: #edf3fa;
+      font-size: .88rem;
+      line-height: 1.55;
+      margin: .8rem 0 1.2rem;
+      overflow-x: auto;
+      padding: 1rem 1.15rem;
+      tab-size: 2;
+    }
+
+    .code-sample { position: relative; }
+
+    .code-sample pre { padding-top: 3.25rem; }
+
+    .copy-button {
+      background: #202c40;
+      border: 1px solid #52627a;
+      border-radius: .4rem;
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-size: .8rem;
+      font-weight: 700;
+      min-height: 2rem;
+      padding: .3rem .65rem;
+      position: absolute;
+      right: .65rem;
+      top: .65rem;
+    }
+
+    .copy-button:hover { background: #2d3b51; }
+
+    .copy-button:disabled { cursor: wait; opacity: .75; }
+
+    .copy-status {
+      clip-path: inset(50%);
+      height: 1px;
+      overflow: hidden;
+      position: absolute;
+      white-space: nowrap;
+      width: 1px;
+    }
+
+    pre code {
+      background: transparent;
+      color: inherit;
+      overflow-wrap: normal;
+      padding: 0;
+      white-space: pre;
+    }
+
+    figure { margin: 1.4rem 0; }
+
+    figure img {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: .6rem;
+      display: block;
+      height: auto;
+      max-width: 100%;
+    }
+
+    figcaption { color: var(--muted); font-size: .88rem; margin-top: .5rem; }
+
+    .step {
+      border-top: 1px solid var(--line);
+      margin-top: 2rem;
+      padding-top: 1.2rem;
+    }
+
+    .step h3 { margin-top: .2rem; }
+    .step[hidden], .nav-link[hidden], .nav-label[hidden], section.search-hidden, .intro.search-hidden { display: none !important; }
+
+    .step-meta {
+      color: var(--muted);
+      font-size: .92rem;
+      margin: -.2rem 0 .85rem;
+    }
+
+    .checklist {
+      list-style: none;
+      padding: 0;
+    }
+
+    .checklist li {
+      border-bottom: 1px solid var(--line);
+      padding: .75rem 0;
+    }
+
+    .checklist label {
+      align-items: flex-start;
+      cursor: pointer;
+      display: flex;
+      gap: .7rem;
+    }
+
+    .checklist input {
+      accent-color: var(--green);
+      flex: 0 0 auto;
+      height: 1rem;
+      margin: .38rem 0 0;
+      width: 1rem;
+    }
+
+    .empty-state {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: .7rem;
+      color: var(--muted);
+      display: none;
+      margin: 1rem 0;
+      padding: 1rem;
+    }
+
+    .empty-state.visible { display: block; }
+
+    footer {
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: .9rem;
+      margin-top: 4rem;
+      padding-top: 1.25rem;
+    }
+
+    @media (max-width: 850px) {
+      .page { display: block; }
+
+      .brand h1 { font-size: 1.05rem; white-space: nowrap; }
+      .guide-tag { display: none; }
+
+      .sidebar {
+        bottom: 0;
+        height: auto;
+        left: 0;
+        max-width: 20rem;
+        position: fixed;
+        top: 4.5rem;
+        transform: translateX(-105%);
+        transition: transform 180ms ease-out;
+        width: min(84vw, 20rem);
+        z-index: 4;
+      }
+
+      .sidebar.open { box-shadow: 8px 0 24px #10192a33; transform: translateX(0); }
+      .menu-button { display: inline-flex; align-items: center; }
+      main { padding-top: 2.5rem; }
+    }
+
+    @media (max-width: 560px) {
+      .topbar {
+        display: grid;
+        gap: .55rem;
+        grid-template-columns: minmax(0, 1fr);
+        padding: .6rem .8rem;
+      }
+
+      .brand { gap: .6rem; }
+      .brand h1 { font-size: .95rem; }
+      .brand-context { display: none; }
+      .header-tools { gap: .5rem; width: 100%; }
+      .search-wrap { flex: 1; }
+      .search-wrap input { min-height: 2.55rem; width: 100%; }
+      .menu-button { min-height: 2.55rem; padding: .35rem .5rem; }
+      .sidebar { top: 7.25rem; }
+      main { padding: 2rem 1rem 3.5rem; }
+      .intro p { font-size: 1.05rem; }
+      table { min-width: 30rem; }
+      pre { font-size: .8rem; padding: .85rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!--
+  THESIS: An operator-first Cloudera runbook, not a marketing landing page.
+  OWN-WORLD: Deep slate navigation, clear paper reading surface, violet operator and green analyst markers, precise code blocks.
+  STORY: Understand the pipeline, prepare access, deploy it in order, then validate dashboards and AI.
+  FIRST VIEWPORT: Fixed dark title bar and search; section index on the left; scope, architecture, and roles at the top of the reading column.
+  FORM: A searchable, single-page technical guide adapted from the repository's existing setup README.
+  -->
+  <header class="topbar">
+    <div class="brand">
+      <button class="menu-button" id="menu-button" type="button" aria-expanded="false" aria-controls="sidebar">Menu</button>
+      <h1>Bank Branch Analytics <span class="brand-context">— Cloudera AWC</span></h1>
+      <span class="guide-tag">User guide</span>
+    </div>
+    <div class="header-tools">
+      <label class="search-wrap">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="guide-search" type="search" placeholder="Search this guide" aria-label="Search this guide">
+      </label>
+      <span class="search-status" id="search-status" aria-live="polite"></span>
+    </div>
+  </header>
+
+  <div class="page">
+    <nav class="sidebar" id="sidebar" aria-label="Guide sections">
+      <div class="nav-group">
+        <p class="nav-label"><span class="nav-icon" aria-hidden="true">🧭</span>Overview</p>
+        <a class="nav-link" href="#overview">What this guide covers</a>
+        <a class="nav-link" href="#architecture">Architecture</a>
+        <a class="nav-link" href="#access">Access and prerequisites</a>
+        <a class="nav-link" href="#roles">Roles and handoff</a>
+      </div>
+      <div class="nav-group">
+        <p class="nav-label nav-label--operator"><span class="nav-icon" aria-hidden="true">🛠️</span>Admin / operator</p>
+        <a class="nav-link" href="#step-generator">Step 1 — Data generator</a>
+        <a class="nav-link" href="#step-ingest">Step 2 — DataFlow ingest</a>
+        <a class="nav-link" href="#step-glue">Step 3 — AWS Glue</a>
+        <a class="nav-link" href="#step-lakehouse">Step 4 — Lakehouse Engine</a>
+        <a class="nav-link" href="#step-tables">Step 5 — Tables and queries</a>
+        <a class="nav-link" href="#step-summary">Step 6 — Spark summary job</a>
+        <a class="nav-link" href="#step-schedule">Step 7 — Schedule the job</a>
+        <a class="nav-link" href="#step-ranger">Step 8 — Data permissions</a>
+        <a class="nav-link" href="#step-connection">Step 9 — Trino connection</a>
+      </div>
+      <div class="nav-group">
+        <p class="nav-label nav-label--analyst"><span class="nav-icon" aria-hidden="true">✅</span>Analyst / user</p>
+        <a class="nav-link" href="#step-dashboards">Step 10 — Dashboards</a>
+        <a class="nav-link" href="#step-ai">Step 11 — AI Visual</a>
+        <a class="nav-link" href="#validate">Validation checklist</a>
+      </div>
+      <div class="nav-group">
+        <p class="nav-label nav-label--reference"><span class="nav-icon" aria-hidden="true">📚</span>Reference</p>
+        <a class="nav-link" href="#troubleshooting">Troubleshooting</a>
+        <a class="nav-link" href="#security">Security and cleanup</a>
+        <a class="nav-link" href="#reference">Repository reference</a>
+      </div>
+    </nav>
+
+    <main id="guide-content">
+      <div class="intro" id="overview">
+        <h2>Bank branch analytics, from source to insight</h2>
+        <p>This guide walks operators through the Bank Branch Analytics pipeline on Cloudera Anywhere Cloud (AWC), then shows analysts where to find the resulting dashboards and AI-assisted insights. It follows the repository artifacts and setup notes; use placeholders for your own account, bucket, region, endpoints, and credentials.</p>
+        <div class="intro-links">
+          <a href="README.md">Open the detailed setup README</a>
+          <a href="https://github.com/kuldeepsahu1105/cloudera-awc-hackathon-artifacts">View the repository</a>
+        </div>
+      </div>
+
+      <section id="architecture">
+        <h2><span aria-hidden="true">🗺️</span> What this guide covers</h2>
+        <p>The pipeline turns dummy bank and call-center records into governed tables, a daily call-center summary, and dashboards. Follow the deployment steps in order. The dummy data generator provides these records; do not connect this demonstration setup to production data without your organization's review.</p>
+        <figure>
+          <img src="images/architecture.png" alt="Bank Branch Analytics architecture: generator to DataFlow, object storage and Glue, Trino, dashboards, and AI inference">
+          <figcaption>Bank Branch Analytics data path across Cloudera AWC services and AWS.</figcaption>
+        </figure>
+        <div class="callout info">
+          <strong>🪣 Storage choices:</strong> The repository describes Amazon S3 and Cloudera Object Store (COS, Ozone-based) as storage targets. Follow the matching endpoint, credentials, and path-style settings throughout the guide; Glue remains the external catalog.
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Stage</th><th>Service or component</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td>Generate</td><td>Bank Branch Analytics dummy data generator</td><td>Serves dummy bank and call-center records over HTTP.</td></tr>
+              <tr><td>Ingest</td><td>Cloudera DataFlow (NiFi)</td><td>Pulls records, converts them to Parquet, and writes objects to storage.</td></tr>
+              <tr><td>Catalog and query</td><td>AWS Glue and Lakehouse Engine (Trino)</td><td>Catalog external tables and query the stored data.</td></tr>
+              <tr><td>Transform and schedule</td><td>Cloudera Data Engineering and Workflow Orchestrator</td><td>Build and schedule the call-center daily summary.</td></tr>
+              <tr><td>Explore</td><td>Data Visualization and AI Inference</td><td>Present dashboards and AI-assisted analysis.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="access">
+        <h2><span aria-hidden="true">🔐</span> Access and prerequisites</h2>
+        <ul>
+          <li>An AWC environment with DataFlow, Lakehouse Engine, Data Engineering, Workflow Orchestrator, Data Visualization, AI Registry, and AI Inference experiences.</li>
+          <li>A Linux host reachable by DataFlow for the dummy data generator.</li>
+          <li>An Amazon S3 bucket or COS bucket and an AWS Glue Data Catalog in the region used by the deployment.</li>
+          <li>AWS or COS permissions for the services that read and write data; use least privilege and your organization's approved credential mechanism.</li>
+          <li>Network connectivity between the generator, AWC experiences, object storage, Glue, and the Trino endpoint.</li>
+          <li>For AI Visual, an AI Inference deployment capable of serving <code>Qwen/Qwen2.5-7B-Instruct</code>.</li>
+        </ul>
+        <div class="callout warning">
+          <strong>⚠️ Before starting:</strong> Replace every placeholder such as <code>&lt;AWS_REGION&gt;</code> and <code>&lt;S3_BUCKET&gt;</code> with values approved for your environment. Do not copy real credentials into repository files, terminal history, screenshots, or this guide.
+        </div>
+      </section>
+
+      <section id="roles">
+        <h2><span aria-hidden="true">👥</span> Roles and handoff</h2>
+        <p>The setup crosses service and account boundaries. Agree who owns each step before deployment.</p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Role</th><th>Responsibilities</th><th>Handoff</th></tr></thead>
+            <tbody>
+              <tr><td><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span></td><td>Prepares cloud access and storage; configures DataFlow, Glue, Trino, CDE, and CWO; applies security and service policies.</td><td>Shares approved connection details and confirms each service is ready. Secrets must be handed off securely, never in the repository.</td></tr>
+              <tr><td><span class="role user"><span aria-hidden="true">✅</span> Analyst</span></td><td>Uses the approved Trino connection, opens the Branch Performance and AI Visual dashboards, and checks that expected filters and charts load.</td><td>Reports missing data or access issues to the service owner; does not change infrastructure credentials.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="deployment">
+        <h2><span aria-hidden="true">🛠️</span> Deployment steps</h2>
+        <p>Complete each validation before moving on. The related repository files are linked in each step.</p>
+
+        <article class="step" id="step-generator" data-tone="amber">
+          <h3><span class="step-icon" aria-hidden="true">🧪</span>Step 1 — Deploy the dummy data generator</h3>
+          <p class="step-meta"><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span> Linux host · Bank Branch Analytics assets</p>
+          <ol>
+            <li>Clone Cloudera's <a href="https://github.com/cloudera/End2EndLabs">End2EndLabs repository</a> and use the <code>Project-Axon/assets</code> folder, as described in the <a href="README.md#step-1-deploy-the-dummy-data-generator">detailed setup notes</a>.</li>
+            <li>Install the project's requirements in a Python virtual environment and start the generator using its <code>run_all.sh</code> script.</li>
+            <li>Allow the DataFlow cluster to reach the ports used by the generator: <code>8000</code>, <code>8085</code>, <code>5001</code>, <code>5003</code>, <code>5400</code>, and <code>5500</code>.</li>
+            <li>Test at least one endpoint from a network that can reach the host. For example:</li>
+          </ol>
+          <div class="code-sample">
+            <button class="copy-button" type="button" aria-label="Copy curl commands">Copy</button>
+            <span class="copy-status" role="status" aria-live="polite"></span>
+            <pre><code>curl http://&lt;GENERATOR_HOST&gt;:5400/footfall/summary
+curl http://&lt;GENERATOR_HOST&gt;:8000/campaign-details</code></pre>
+          </div>
+          <p>Record the host, port, and endpoint paths needed for the DataFlow <code>InvokeHTTP</code> processors. Keep the generator host private to the required network.</p>
+        </article>
+
+        <article class="step" id="step-ingest" data-tone="blue">
+          <h3><span class="step-icon" aria-hidden="true">🌊</span>Step 2 — Configure DataFlow ingestion</h3>
+          <p class="step-meta"><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span> <a href="CDF/">CDF flow definitions</a></p>
+          <ol>
+            <li>Import the combined flow from <code>CDF/</code>; it contains the <code>Project-axon-banking</code> process group and data-flow groups.</li>
+            <li>Set the bucket and region parameters, plus the generator host and endpoint values if they are not parameterized.</li>
+            <li>Configure the AWS credentials controller service for S3, or the COS S3-compatible endpoint, COS keys, and path-style access for COS.</li>
+            <li>Enable the record readers and writers required by the imported flow, including the Parquet writer. Start the processors.</li>
+          </ol>
+          <p>Confirm that Parquet objects appear under the expected <code>s3_flow_data/</code> prefixes in your bucket. The call-center data is expected under <code>s3_flow_data/CCL/callcenter/</code>.</p>
+          <div class="callout info"><strong>✅ Checkpoint:</strong> Use the same storage target, bucket, and region in the catalog, Spark job, and schedule. Mixing targets usually produces empty tables or access errors.</div>
+        </article>
+
+        <article class="step" id="step-glue" data-tone="cyan">
+          <h3><span class="step-icon" aria-hidden="true">🗂️</span>Step 3 — Prepare AWS Glue</h3>
+          <p class="step-meta"><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span></p>
+          <p>Use an existing Glue Data Catalog. Note its account/catalog ID and region, and ensure the service identities have the required catalog and bucket permissions. The database and tables are created in a later step; no hand-created Glue tables are required here.</p>
+        </article>
+
+        <article class="step" id="step-lakehouse" data-tone="violet">
+          <h3><span class="step-icon" aria-hidden="true">🔌</span>Step 4 — Connect Lakehouse Engine to Glue</h3>
+          <p class="step-meta"><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span> Trino catalog configuration</p>
+          <p>In Lakehouse Engine, add a catalog configuration named <code>glue.properties</code>. Use the access method supported by your environment; the repository setup uses AWS credentials and Glue catalog values.</p>
+          <div class="code-sample">
+            <button class="copy-button" type="button" aria-label="Copy Glue catalog configuration">Copy</button>
+            <span class="copy-status" role="status" aria-live="polite"></span>
+            <pre><code>connector.name=hive
+fs.native-s3.enabled=true
+hive.metastore=glue
+hive.metastore.glue.aws-access-key=&lt;AWS_ACCESS_KEY_ID&gt;
+hive.metastore.glue.aws-secret-key=&lt;AWS_SECRET_ACCESS_KEY&gt;
+hive.metastore.glue.catalogid=&lt;AWS_ACCOUNT_ID&gt;
+hive.metastore.glue.region=&lt;AWS_REGION&gt;
+s3.aws-access-key=&lt;AWS_ACCESS_KEY_ID&gt;
+s3.aws-secret-key=&lt;AWS_SECRET_ACCESS_KEY&gt;
+s3.region=&lt;AWS_REGION&gt;</code></pre>
+          </div>
+          <p>For COS, keep the Glue metastore settings and configure the <code>s3.*</code> endpoint, keys, region, and path-style access for COS. Test the connection and apply the configuration.</p>
+        </article>
+
+        <article class="step" id="step-tables" data-tone="blue">
+          <h3><span class="step-icon" aria-hidden="true">🧾</span>Step 5 — Create databases and external tables</h3>
+          <p class="step-meta"><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span> <a href="CLE/">CLE SQL files</a></p>
+          <ol>
+            <li>In Cloudera Data Explorer, connect to the Lakehouse Engine catalog and run <code>CLE/create_queries.txt</code> in order; or use the Trino CLI flow in the README.</li>
+            <li>For <code>CLE/glue_catalog_database_setup.sql</code>, substitute the bucket placeholder before executing. Trino does not expand shell variables inside SQL by itself.</li>
+            <li>When using the CLI, exchange AWC access-key credentials for a time-limited session token and pass it with <code>--access-token</code>.</li>
+            <li>Verify the call-center source table returns data:</li>
+          </ol>
+          <div class="code-sample">
+            <button class="copy-button" type="button" aria-label="Copy SQL queries">Copy</button>
+            <span class="copy-status" role="status" aria-live="polite"></span>
+            <pre><code>SELECT count(*) FROM glue.callcenter_data_s3.callcenter_interaction;
+SELECT * FROM glue.callcenter_data_s3.callcenter_interaction LIMIT 10;</code></pre>
+          </div>
+          <p>If there are no rows, compare the Glue table location with the actual object prefix, then check region, file format, and permissions.</p>
+        </article>
+
+        <article class="step" id="step-summary" data-tone="green">
+          <h3><span class="step-icon" aria-hidden="true">⚡</span>Step 6 — Create the CDE Spark summary job</h3>
+          <p class="step-meta"><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span> <a href="CDE/">CDE job files</a></p>
+          <ol>
+            <li>Update the region, credentials bucket, and compute ID in <code>CDE/CallCenterInteractionSummary_CDE.py</code> before uploading. Keep secrets in CDE's approved secret/configuration mechanism.</li>
+            <li>Create a job named <code>CallcenterInteractionSummary</code> using that Python file and select the configured compute cluster.</li>
+            <li>Pass the interaction date as the first argument, followed by the Glue database, source table, summary table, region, and credentials bucket options. Use the values documented in the README, substituted for your environment.</li>
+            <li>Configure the bucket-specific S3A endpoint and credentials. For COS, use the COS endpoint and enable path-style access.</li>
+            <li>Run the job once and confirm it succeeds. Query <code>callcenter_interaction_summary</code> from Data Explorer.</li>
+          </ol>
+          <div class="callout warning"><strong>⚠️ Replacement behavior:</strong> The job writes the selected date partition under the summary table location. Confirm its target bucket and prefix before first execution.</div>
+        </article>
+
+        <article class="step" id="step-schedule" data-tone="cyan">
+          <h3><span class="step-icon" aria-hidden="true">⏱️</span>Step 7 — Schedule with Workflow Orchestrator</h3>
+          <p class="step-meta"><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span> <a href="CWO/Dag_job_glue.py">CWO DAG</a></p>
+          <ol>
+            <li>Set <code>AWS_REGION</code>, <code>SOURCE_S3_LOCATION</code>, and the same CDE <code>compute_id</code> in <code>CWO/Dag_job_glue.py</code>, then upload the DAG.</li>
+            <li>Create the <code>awc-cde</code> connection using the CDE Jobs API endpoint and AWC access-key client credentials.</li>
+            <li>Create the <code>aws_glue</code> connection with approved AWS credentials or the environment's supported role-based access.</li>
+            <li>Confirm the CDE job name, connections, and schedule. Unpause the DAG only after a successful manual job run and verify the first scheduled run.</li>
+          </ol>
+          <p>The DAG discovers dates in the source Parquet data and selects the earliest date without a summary partition. It skips the CDE job when there is no missing date.</p>
+        </article>
+      </section>
+
+      <section id="analytics">
+        <h2><span aria-hidden="true">📊</span> Analytics and AI</h2>
+
+        <article class="step" id="step-ranger" data-tone="violet">
+          <h3><span class="step-icon" aria-hidden="true">🛡️</span>Step 8 — Configure Data Visualization access</h3>
+          <p class="step-meta"><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span> Ranger service policies</p>
+          <p>Set up the Data Visualization service policies required by your deployment and grant access only to the intended users, groups, and service identities.</p>
+          <div class="callout warning"><strong>⚠️ Review before applying:</strong> The README's example policies use wildcard resources and broad permissions. Treat these as environment-specific examples, not a least-privilege default; have your Ranger/security owner define and approve the exact resources and permissions.</div>
+          <p>The reference setup names the policies <code>connection</code>, <code>connection_2</code>, <code>dashboards</code>, and <code>collections</code>. Use the screenshots in <code>images/ranger_policy*.png</code> only as configuration references.</p>
+        </article>
+
+        <article class="step" id="step-connection" data-tone="blue">
+          <h3><span class="step-icon" aria-hidden="true">🔗</span>Step 9 — Connect Data Visualization to Trino</h3>
+          <p class="step-meta"><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span> <span class="role user"><span aria-hidden="true">✅</span> Analyst</span></p>
+          <p>Create a Trino connection in Data Visualization using your Lakehouse Engine endpoint, port <code>443</code>, SSL, and the authentication mode configured in your environment. The README describes JWT authentication.</p>
+          <ul>
+            <li>The exchanged AWC <code>access_token</code> is time-limited (up to 60 minutes in the documented setup); renew it when authentication expires.</li>
+            <li>The README also describes using the <code>hadoop-jwt</code> browser session cookie for a longer-lived session. Treat session cookies as credentials: do not copy them into files, screenshots, chats, or source control. Follow your organization's policy for service authentication.</li>
+            <li>Test the connection before saving it. Do not disable certificate validation outside of a controlled test environment.</li>
+          </ul>
+        </article>
+
+        <article class="step" id="step-dashboards" data-tone="green">
+          <h3><span class="step-icon" aria-hidden="true">📈</span>Step 10 — Import and use the dashboards</h3>
+          <p class="step-meta"><span class="role user"><span aria-hidden="true">✅</span> Analyst</span> <a href="CDV/">CDV visual definitions</a></p>
+          <ol>
+            <li>Import the Banking visual dashboard and AI visual dashboard JSON files from <code>CDV/</code>.</li>
+            <li>Map datasets to the approved Trino connection.</li>
+            <li>Open the Branch Performance Dashboard. Check its branch and date filters, general analysis and department tabs, and call-center summary.</li>
+          </ol>
+          <figure>
+            <img src="images/cdv-branch-dashboard.png" alt="Branch Performance dashboard in Cloudera Data Visualization">
+            <figcaption>Repository screenshot of the Branch Performance Dashboard.</figcaption>
+          </figure>
+        </article>
+
+        <article class="step" id="step-ai" data-tone="amber">
+          <h3><span class="step-icon" aria-hidden="true">✨</span>Step 11 — Enable AI Visual</h3>
+          <p class="step-meta"><span class="role admin"><span aria-hidden="true">🛠️</span> Operator</span> setup · <span class="role user"><span aria-hidden="true">✅</span> Analyst</span> usage</p>
+          <ol>
+            <li>Import <code>Qwen/Qwen2.5-7B-Instruct</code> into AI Registry and deploy it using the arguments in <code>CAI/model_args.txt</code>.</li>
+            <li>Record the model endpoint, model ID, and access token in your approved secret store.</li>
+            <li>In Data Visualization, enable AI features and AI Visual. Create a Cloudera AI Inference completion profile with the endpoint, token, model, and settings documented in the README.</li>
+            <li>Test and save the profile, make it the default, then ask a question in the AI Visual dashboard to confirm responses.</li>
+          </ol>
+          <div class="callout warning"><strong>🧪 Testing setting:</strong> The README records SSL verification disabled during testing. Enable certificate verification for non-test use with a valid trusted certificate.</div>
+        </article>
+      </section>
+
+      <section id="validate">
+        <h2><span aria-hidden="true">✅</span> Validation checklist</h2>
+        <p>Use this sequence to locate a break in the data path without skipping service boundaries.</p>
+        <ul class="checklist">
+          <li><label><input type="checkbox"> The data generator responds from the network path used by DataFlow.</label></li>
+          <li><label><input type="checkbox"> DataFlow processors are running and Parquet objects are present under the expected storage prefix.</label></li>
+          <li><label><input type="checkbox"> Lakehouse Engine can test its Glue catalog connection and query the source table.</label></li>
+          <li><label><input type="checkbox"> The CDE job completes and the summary table has a partition for the selected date.</label></li>
+          <li><label><input type="checkbox"> The CWO DAG sees dates and skips already summarized dates.</label></li>
+          <li><label><input type="checkbox"> Data Visualization can connect to Trino and the dashboard filters and charts load.</label></li>
+          <li><label><input type="checkbox"> The AI completion profile test succeeds and AI Visual returns a response.</label></li>
+        </ul>
+        <div class="callout success"><strong>✅ Ready for analyst handoff:</strong> The source table has rows, the summary partition is queryable, and Data Visualization connects to Trino.</div>
+      </section>
+
+      <section id="troubleshooting">
+        <h2><span aria-hidden="true">🩺</span> Troubleshooting</h2>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Symptom</th><th>First checks</th></tr></thead>
+            <tbody>
+              <tr><td>No objects in the bucket</td><td>Generator endpoint, DataFlow parameters, enabled credentials controller service, processor state, bucket, and prefix.</td></tr>
+              <tr><td>Trino connection test fails</td><td>Glue catalog ID, region, credentials/role, Glue and storage permissions, and catalog configuration.</td></tr>
+              <tr><td>External table returns zero rows</td><td>Table <code>external_location</code>, Parquet format, actual object path, and region.</td></tr>
+              <tr><td>COS connection or SSL errors</td><td>S3-compatible endpoint, path-style access, COS keys, region value, and trusted endpoint certificate.</td></tr>
+              <tr><td>Spark job cannot access S3</td><td>Bucket name in the S3A settings, credentials provider, region, endpoint, and bucket permissions.</td></tr>
+              <tr><td>CWO run does not trigger CDE</td><td>DAG pause state, schedule, <code>awc-cde</code> connection, job name, and compute ID.</td></tr>
+              <tr><td>Data Visualization cannot connect</td><td>Token expiry, endpoint/host, port <code>443</code>, SSL settings, and approved Ranger policies.</td></tr>
+              <tr><td>AI Visual has no answer</td><td>Completion profile test, model endpoint, access token, model ID, and inference service status.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>For the full step-specific notes, see <a href="README.md#7-troubleshooting">README troubleshooting</a>.</p>
+      </section>
+
+      <section id="security">
+        <h2><span aria-hidden="true">🛡️</span> Security and cleanup</h2>
+        <ul>
+          <li>Never commit real access keys, secret keys, JWTs, API tokens, session cookies, or account-specific secrets.</li>
+          <li>Prefer short-lived credentials or IAM roles with least privilege where supported. Store secrets in approved service configuration or secret stores.</li>
+          <li>Redact credentials, tokens, account IDs, and private endpoints from screenshots before sharing them.</li>
+          <li>Rotate any credential that has been exposed in a commit, screenshot, terminal recording, or chat.</li>
+          <li>Use TLS certificate verification outside of testing. Restrict generator network access to the required clients.</li>
+          <li>After testing, stop the dummy data generator and pause or disable resources that should not continue running. Follow local retention and cleanup policies for dummy data, credentials, and service objects.</li>
+        </ul>
+      </section>
+
+      <section id="reference">
+        <h2><span aria-hidden="true">📚</span> Repository reference</h2>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Path</th><th>Use</th></tr></thead>
+            <tbody>
+              <tr><td><a href="README.md"><code>README.md</code></a></td><td>Full setup details, commands, connection settings, and references.</td></tr>
+              <tr><td><a href="CDF/"><code>CDF/</code></a></td><td>DataFlow flow definitions.</td></tr>
+              <tr><td><a href="CLE/"><code>CLE/</code></a></td><td>Glue catalog SQL and query files.</td></tr>
+              <tr><td><a href="CDE/"><code>CDE/</code></a></td><td>Call-center summary job and its dependency bundle.</td></tr>
+              <tr><td><a href="CWO/Dag_job_glue.py"><code>CWO/Dag_job_glue.py</code></a></td><td>Workflow Orchestrator DAG.</td></tr>
+              <tr><td><a href="CDV/"><code>CDV/</code></a></td><td>Dashboard and AI visual definitions.</td></tr>
+              <tr><td><a href="CAI/model_args.txt"><code>CAI/model_args.txt</code></a></td><td>AI inference model deployment arguments.</td></tr>
+              <tr><td><a href="images/"><code>images/</code></a></td><td>Architecture and service configuration screenshots.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <p class="empty-state" id="empty-state">No sections match that search. Try another term or clear the search field.</p>
+      <footer>
+        Guide content is based on the repository README and checked-in artifacts. Environment-specific values are intentionally shown as placeholders; verify service names and settings against your AWC version and security policy.
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const search = document.querySelector("#guide-search");
+    const sections = [...document.querySelectorAll("main > section, main > .intro")];
+    const links = [...document.querySelectorAll(".nav-link")];
+    const labels = [...document.querySelectorAll(".nav-label")];
+    const status = document.querySelector("#search-status");
+    const emptyState = document.querySelector("#empty-state");
+    const sidebar = document.querySelector("#sidebar");
+    const menuButton = document.querySelector("#menu-button");
+
+    async function copyText(text) {
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return;
+        } catch {
+          // Use the compatibility path when clipboard permissions are unavailable.
+        }
+      }
+
+      const field = document.createElement("textarea");
+      field.value = text;
+      field.setAttribute("readonly", "");
+      field.style.opacity = "0";
+      field.style.position = "fixed";
+      document.body.append(field);
+
+      let copied = false;
+      try {
+        field.select();
+        copied = document.execCommand("copy");
+      } finally {
+        field.remove();
+      }
+
+      if (!copied) throw new Error("Clipboard access is unavailable.");
+    }
+
+    for (const codeSample of document.querySelectorAll(".code-sample")) {
+      const button = codeSample.querySelector(".copy-button");
+      const code = codeSample.querySelector("pre code");
+      const copyStatus = codeSample.querySelector(".copy-status");
+      let resetStatus;
+
+      button.addEventListener("click", async () => {
+        window.clearTimeout(resetStatus);
+        button.disabled = true;
+        button.textContent = "Copying…";
+        copyStatus.textContent = "Copying code to clipboard.";
+
+        try {
+          await copyText(code.textContent);
+          button.textContent = "Copied";
+          copyStatus.textContent = "Copied to clipboard.";
+        } catch {
+          button.textContent = "Retry copy";
+          copyStatus.textContent = "Copy failed. Select the code and copy it manually.";
+        } finally {
+          button.disabled = false;
+        }
+
+        resetStatus = window.setTimeout(() => {
+          button.textContent = "Copy";
+          copyStatus.textContent = "";
+        }, 2000);
+      });
+    }
+
+    function filterGuide() {
+      const query = search.value.trim().toLocaleLowerCase();
+
+      for (const section of sections) {
+        const matched = !query || section.textContent.toLocaleLowerCase().includes(query);
+        section.classList.toggle("search-hidden", !matched);
+      }
+
+      for (const step of document.querySelectorAll(".step")) {
+        step.hidden = Boolean(query && !step.textContent.toLocaleLowerCase().includes(query));
+      }
+
+      for (const link of links) {
+        const target = document.querySelector(link.hash);
+        const visible = Boolean(target && !target.hidden && !target.classList.contains("search-hidden") && !target.closest(".search-hidden"));
+        link.hidden = !visible;
+      }
+
+      for (const label of labels) {
+        const groupLinks = [...label.parentElement.querySelectorAll(".nav-link")];
+        label.hidden = !groupLinks.some(link => !link.hidden);
+      }
+
+      const visibleLinks = links.filter(link => !link.hidden).length;
+      status.textContent = query ? `${visibleLinks} guide section${visibleLinks === 1 ? "" : "s"}` : "";
+      emptyState.classList.toggle("visible", visibleLinks === 0);
+    }
+
+    search.addEventListener("input", filterGuide);
+    search.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        search.value = "";
+        filterGuide();
+        search.blur();
+      }
+    });
+
+    menuButton.addEventListener("click", () => {
+      const isOpen = sidebar.classList.toggle("open");
+      menuButton.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    for (const link of links) {
+      link.addEventListener("click", () => {
+        sidebar.classList.remove("open");
+        menuButton.setAttribute("aria-expanded", "false");
+      });
+    }
+
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          for (const link of links) {
+            if (link.hash === `#${entry.target.id}`) {
+              link.setAttribute("aria-current", "location");
+            } else {
+              link.removeAttribute("aria-current");
+            }
+          }
+        }
+      }, { rootMargin: "-15% 0px -70% 0px" });
+
+      sections.forEach(section => observer.observe(section));
+    }
+  </script>
+</body>
+</html>
