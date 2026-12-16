@@ -28,14 +28,24 @@ from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 
 
+# Environment-specific defaults. Job arguments override the region and bucket.
+# Update AWS_REGION, CREDENTIALS_BUCKET, and compute_id with sed before uploading the job.
+AWS_REGION = "us-east-2"
+CREDENTIALS_BUCKET = "coedemoga-ccf-artifacts"
+compute_id = "coedemoga-cde-cde-compute"
+GLUE_DATABASE = "callcenter_data_s3"
+SOURCE_TABLE = "callcenter_interaction"
+SUMMARY_TABLE = "callcenter_interaction_summary"
+
+
 def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument("interaction_date", nargs="?", default=os.environ.get("INTERACTION_DATE"))
-    parser.add_argument("--glue-database", default="callcenter_data_s3")
-    parser.add_argument("--source-table", default="callcenter_interaction")
-    parser.add_argument("--summary-table", default="callcenter_interaction_summary")
-    parser.add_argument("--aws-region", default="us-east-2")
-    parser.add_argument("--credentials-bucket", default="coedemoga-ccf-artifacts")
+    parser.add_argument("--glue-database", default=GLUE_DATABASE)
+    parser.add_argument("--source-table", default=SOURCE_TABLE)
+    parser.add_argument("--summary-table", default=SUMMARY_TABLE)
+    parser.add_argument("--aws-region", default=AWS_REGION)
+    parser.add_argument("--credentials-bucket", default=CREDENTIALS_BUCKET)
     parser.add_argument("--date-column", default=None, help="Optional explicit date column name in source Parquet")
     argv = shlex.split(sys.argv[1]) if len(sys.argv) == 2 else sys.argv[1:]
     return parser.parse_args(argv)
@@ -176,6 +186,8 @@ def main():
     args = parse_args()
     if not args.interaction_date:
         raise ValueError("Pass interaction date (YYYY-MM-DD) as first argument.")
+
+    print(f"CDE compute id: {compute_id}")
 
     spark = (
         SparkSession.builder

@@ -12,18 +12,18 @@ Every Cloudera service runs as its own AWC experience. All data stays in one pla
 2. [Architecture](#2-architecture)
 3. [Repository layout](#3-repository-layout)
 4. [Prerequisites](#4-prerequisites)
-5. [Step-by-step setup](#5-step-by-step-setup)
-   1. [Step 1. Deploy the dummy data generator](#step-1-deploy-the-dummy-data-generator)
-   2. [Step 2. Ingest with Cloudera DataFlow into S3](#step-2-ingest-with-cloudera-dataflow-into-s3)
-   3. [Step 3. Prepare AWS Glue](#step-3-prepare-aws-glue)
-   4. [Step 4. Connect Cloudera Lakehouse Engine (Trino) to Glue](#step-4-connect-cloudera-lakehouse-engine-trino-to-glue)
-   5. [Step 5. Create databases and external tables in Cloudera Data Explorer](#step-5-create-databases-and-external-tables-in-cloudera-data-explorer)
-   6. [Step 6. Create the Spark summary job in Cloudera Data Engineering](#step-6-create-the-spark-summary-job-in-cloudera-data-engineering)
-   7. [Step 7. Schedule it with Cloudera Workflow Orchestrator (Airflow)](#step-7-schedule-it-with-cloudera-workflow-orchestrator-airflow)
-   8. [Step 8. Configure Apache Ranger Policies for Data Visualization](#step-8-configure-apache-ranger-policies-for-data-visualization)
-   9. [Step 9. Connect Cloudera Data Visualization to Trino](#step-9-connect-cloudera-data-visualization-to-trino)
-   10. [Step 10. Import the dashboards](#step-10-import-the-dashboards)
-   11. [Step 11. Deploy the AI model and enable AI Visual](#step-11-deploy-the-ai-model-and-enable-ai-visual)
+5. [Step-by-step setup](#5-step-by-step-setup)<br>
+   [Step 1. Deploy the dummy data generator](#step-1-deploy-the-dummy-data-generator)<br>
+   [Step 2. Ingest with Cloudera DataFlow into S3](#step-2-ingest-with-cloudera-dataflow-into-s3)<br>
+   [Step 3. Prepare AWS Glue](#step-3-prepare-aws-glue)<br>
+   [Step 4. Connect Cloudera Lakehouse Engine (Trino) to Glue](#step-4-connect-cloudera-lakehouse-engine-trino-to-glue)<br>
+   [Step 5. Create databases and external tables in Cloudera Data Explorer](#step-5-create-databases-and-external-tables-in-cloudera-data-explorer)<br>
+   [Step 6. Create the Spark summary job in Cloudera Data Engineering](#step-6-create-the-spark-summary-job-in-cloudera-data-engineering)<br>
+   [Step 7. Schedule it with Cloudera Workflow Orchestrator (Airflow)](#step-7-schedule-it-with-cloudera-workflow-orchestrator-airflow)<br>
+   [Step 8. Configure Apache Ranger policies for Data Visualization](#step-8-configure-apache-ranger-policies-for-data-visualization)<br>
+   [Step 9. Connect Cloudera Data Visualization to Trino](#step-9-connect-cloudera-data-visualization-to-trino)<br>
+   [Step 10. Import the dashboards](#step-10-import-the-dashboards)<br>
+   [Step 11. Deploy the AI model and enable AI Visual](#step-11-deploy-the-ai-model-and-enable-ai-visual)
 6. [Security notes](#6-security-notes)
 7. [Troubleshooting](#7-troubleshooting)
 
@@ -73,13 +73,13 @@ flowchart LR
 
 | Folder | Contents |
 |---|---|
-| `CDF/` | Combined NiFi flow definition (JSON) to upload into Cloudera DataFlow |
-| `CLE/` | SQL queries run in Cloudera Data Explorer to create Glue databases and external tables |
-| `CDE/` | Spark job files for the summary table |
-| `CWO/` | Airflow DAG file |
-| `CDV/` | Dashboard JSON files (Banking visual dashboard and AI visual dashboard) |
-| `CAI/` | Text files with the model deployment arguments and prompts |
-| `images/` | Screenshots used in this README |
+| [`CDF/`](CDF/) | Combined NiFi flow definition (JSON) to upload into Cloudera DataFlow |
+| [`CLE/`](CLE/) | SQL queries run in Cloudera Data Explorer to create Glue databases and external tables |
+| [`CDE/`](CDE/) | Spark job files for the summary table |
+| [`CWO/`](CWO/) | Airflow DAG file |
+| [`CDV/`](CDV/) | Dashboard JSON files (Banking visual dashboard and AI visual dashboard) |
+| [`CAI/`](CAI/) | Text files with the model deployment arguments and prompts |
+| [`images/`](images/) | Screenshots used in this README |
 
 ## 4. Prerequisites
 
@@ -173,6 +173,7 @@ Note the server IP and the port and path of each endpoint the flow will call (fo
    | Parameter | Value |
    |---|---|
    | `s3.bucket` | Name of your S3 bucket |
+   | `Region` | AWS region of your bucket, for example `us-west-1` |
 
    Also set the generator server IP, port and path on the InvokeHTTP processors (from step 1) if they are not parameterized.
 4. Open **Controller Services** for the process group and configure `AWSCredentialsProviderControllerService`:
@@ -193,7 +194,7 @@ Note the server IP and the port and path of each endpoint the flow will call (fo
    |---|---|
    | Bucket | `#{s3.bucket}` |
    | Object Key | `s3_flow_data/CCL/callcenter/${filename}` (prefix as defined in the flow) |
-   | Region | US West (N. California) |
+   | Region | `#{Region}` |
    | AWS Credentials Provider service | `AWSCredentialsProviderControllerService` |
    | Resource Transfer Source | FlowFile Content |
    | Storage Class | Standard |
@@ -212,7 +213,7 @@ The same flow can write to **Cloudera Object Store (COS)** instead of Amazon S3.
 | Endpoint Override URL | leave empty | `<COS_S3_ENDPOINT>` (the COS S3-compatible endpoint) |
 | Use Path Style Access | off | on |
 | Access Key ID / Secret Access Key | AWS keys | keys generated for COS |
-| Region | bucket region | the value your COS setup expects |
+| Region (`#{Region}`) | bucket region | the value your COS setup expects |
 | SSL / certificates | public AWS certificates | the endpoint certificate must be trusted by NiFi if it is self-signed |
 
 > Fill in the exact endpoint and key-generation steps for your COS deployment. Keep the same object key prefix so the tables in step 5 work for either target.
@@ -238,10 +239,10 @@ An existing Glue Data Catalog is used. Nothing is created here by hand:
    hive.metastore.glue.aws-access-key=<AWS_ACCESS_KEY_ID>
    hive.metastore.glue.aws-secret-key=<AWS_SECRET_ACCESS_KEY>
    hive.metastore.glue.catalogid=<AWS_ACCOUNT_ID>
-   hive.metastore.glue.region=us-west-1
+   hive.metastore.glue.region=<AWS_REGION>
    s3.aws-access-key=<AWS_ACCESS_KEY_ID>
    s3.aws-secret-key=<AWS_SECRET_ACCESS_KEY>
-   s3.region=us-west-1
+   s3.region=<AWS_REGION>
    ```
 
    **If the data is in Cloudera Object Store (Ozone)**, keep the `hive.metastore.glue.*` lines as they are (the metadata is still in AWS Glue), and point only the `s3.*` lines at COS:
@@ -268,6 +269,31 @@ You can create the Glue databases and external tables using either of the follow
 
 **Option 2: Using Trino CLI**
 
+#### Get an AWC access token
+
+The Trino CLI uses this token as `--access-token`. The CDE connection and the CDV Trino connection use the same API Explorer calls.
+
+- Open the **AWC API Explorer** and select **AWC Auth**.
+- Under **Access Keys**, open **Provision access key credentials** and run it. Copy `client_id` and `client_secret`. The secret is returned once.
+
+![Provision access key credentials](images/provision_keys.png)
+
+- Open **Exchange access key credentials for a session token** and run it with that `client_id` and `client_secret`. Copy `access_token`.
+
+```bash
+export TRINO_TOKEN="<access_token>"
+```
+
+![Exchange access key credentials](images/generate_auth_token.png)
+
+The token is time-limited. Run the exchange call again if a later connection fails with an authentication error.
+
+Reference:
+
+- [Create an AWC client for Cloudera Lakehouse Engine](https://docs.cloudera.com/cloudera-lakehouse-engine/2.0/bi-tools/topics/cle-create-awc-client.html)
+- [Manage AWC access keys in Cloudera Workflow Orchestrator](https://docs.cloudera.com/cloudera-workflow-orchestrator/2.0/connecting-to-cloudera-providers/topics/cwo-managing-awc-access-keys.html)
+- [AWC access keys and API tokens](https://docs.cloudera.com/cloudera-anywhere-cloud/2.0/apps-and-ai/topics/awc-access-keys-api-tokens-overview.html)
+
 1. Open `glue_catalog_database_setup.sql` in `CLE` folder and update the S3 bucket variable instructions at the beginning of the file:
 
    ```bash
@@ -275,7 +301,7 @@ You can create the Glue databases and external tables using either of the follow
    envsubst '${S3_BUCKET}' < glue_catalog_database_setup.sql > setup_final.sql
    ```
 
-2. Execute the generated SQL file using the Trino CLI:
+2. Execute the generated SQL file using the Trino CLI. `$TRINO_TOKEN` is the `access_token` from the exchange call:
 
    ```bash
    ./trino-cli-executable.jar \
@@ -298,21 +324,41 @@ You can create the Glue databases and external tables using either of the follow
 
 ### Step 6. Create the Spark summary job in Cloudera Data Engineering
 
-1. Open **Cloudera Data Engineering** and create a job from the files in `CDE/`.
-2. Settings:
+1. On your laptop, from the repository root, set your region, bucket, and CDE compute cluster. These replace `AWS_REGION = "us-east-2"`, `CREDENTIALS_BUCKET = "coedemoga-ccf-artifacts"`, and `compute_id = "coedemoga-cde-cde-compute"` in `CDE/CallCenterInteractionSummary_CDE.py`. Change only the quoted values:
+
+   ```bash
+   AWS_REGION="us-east-2"
+   CREDENTIALS_BUCKET="coedemoga-ccf-artifacts"
+   compute_id="coedemoga-cde-cde-compute"
+   ```
+
+   In the same terminal, paste this command as-is. It writes those variables into the Python file:
+
+   ```bash
+   sed -i.bak \
+     -e "s|^AWS_REGION = .*|AWS_REGION = \"${AWS_REGION}\"|" \
+     -e "s|^CREDENTIALS_BUCKET = .*|CREDENTIALS_BUCKET = \"${CREDENTIALS_BUCKET}\"|" \
+     -e "s|^compute_id = .*|compute_id = \"${compute_id}\"|" \
+     CDE/CallCenterInteractionSummary_CDE.py
+   rm -f CDE/CallCenterInteractionSummary_CDE.py.bak
+   ```
+
+2. Open **Cloudera Data Engineering** and create a job from the updated files in `CDE/`.
+3. Settings:
 
    | Setting | Value |
    |---|---|
    | Job name | `CallcenterInteractionSummary` |
    | Application file | `CallCenterInteractionSummary_CDE.py` |
+   | Compute cluster | The `compute_id` value, selected under **Compute Options** |
    | Runtime used in testing | Spark 4.1.1, Python 3.14, Iceberg 1.11.0, Java 17, Scala 2.13 |
 
-3. **Arguments** (the first value is the date to summarize):
+4. **Arguments** (the first value is the date to summarize). These flags override the variables set above:
 
    ```text
    {{{interaction_date}}} --glue-database callcenter_data_s3 --source-table callcenter_interaction --summary-table callcenter_interaction_summary --aws-region <AWS_REGION> --credentials-bucket <S3_BUCKET_NAME>
    ```
-4. **Spark configurations**:
+5. **Spark configurations**. Use the same bucket as `CREDENTIALS_BUCKET`:
 
    ```properties
    spark.dynamicAllocation.initialExecutors=1
@@ -332,19 +378,36 @@ You can create the Glue databases and external tables using either of the follow
    ```
 
    ![CDE job configuration](images/cde-job.png)
-5. Run the job once. The status should show **Succeeded**, and `callcenter_interaction_summary` should be queryable from CDX.
+6. Run the job once. The status should show **Succeeded**, and `callcenter_interaction_summary` should be queryable from CDX.
 
 ### Step 7. Schedule it with Cloudera Workflow Orchestrator (Airflow)
 
-1. Before uploading the DAG, open the DAG Python file from the `CWO/` directory and update the following environment-specific variables:
-   - `SOURCE_S3_LOCATION`
-   - `AWS_REGION`
+1. On your laptop, from the repository root, set the DAG values. These replace `AWS_REGION`, `SOURCE_S3_LOCATION`, and `compute_id` in `CWO/Dag_job_glue.py`. `SOURCE_BUCKET` is taken from the S3 URI. Use the same `compute_id` as the CDE job. Change only the quoted values:
+
+   ```bash
+   AWS_REGION="us-east-2"
+   SOURCE_S3_LOCATION="s3://coedemoga-ccf-artifacts/s3_flow_data/CCL/callcenter/"
+   compute_id="coedemoga-cde-cde-compute"
+   ```
+
+   In the same terminal, paste this command as-is. It writes those variables into the Python file:
+
+   ```bash
+   sed -i.bak \
+     -e "s|^AWS_REGION = .*|AWS_REGION = \"${AWS_REGION}\"|" \
+     -e "s|^SOURCE_S3_LOCATION = .*|SOURCE_S3_LOCATION = \"${SOURCE_S3_LOCATION}\"|" \
+     -e "s|^compute_id = .*|compute_id = \"${compute_id}\"|" \
+     CWO/Dag_job_glue.py
+   rm -f CWO/Dag_job_glue.py.bak
+   ```
 
 2. Upload the updated DAG file to **Cloudera Workflow Orchestrator (CWO)**.
 
 3. Before running the DAG, create the following Airflow connections in CWO:
 
    ### Connection 1: `awc-cde` (CWO to CDE)
+
+   For the Access Key ID and Access Key Secret, follow [Get an AWC access token](#get-an-awc-access-token). Use `client_id` as the Access Key ID and `client_secret` as the Access Key Secret.
 
    Create a connection with the following configuration:
 
@@ -353,8 +416,8 @@ You can create the Glue databases and external tables using either of the follow
    | Connection ID | `awc-cde` |
    | Connection Type | CDE Job Management API (Cloudera AWC) |
    | Host | CDE Jobs API URL (without the `https://` prefix) |
-   | Access Key ID | AWC authentication access key |
-   | Access Key Secret | AWC authentication secret access key |
+   | Access Key ID | `client_id` from Provision access key credentials |
+   | Access Key Secret | `client_secret` from Provision access key credentials |
    | Port | `443` (default) |
    | Scheme | `https` (default) |
    | AWC Console URL | AWC Console URL |
@@ -371,8 +434,8 @@ You can create the Glue databases and external tables using either of the follow
    | AWS Access Key ID | AWS access key ID for Glue catalog access |
    | AWS Secret Access Key | AWS secret access key for Glue catalog access |
 
-3. Check the DAG settings: the CDE job name (`CallcenterInteractionSummary`), the Airflow connection to Cloudera Data Engineering, and the **schedule**.
-4. Unpause the DAG and confirm the first scheduled run triggers the Spark job.
+4. Check the DAG settings: the CDE job name (`CallcenterInteractionSummary`), the Airflow connection to Cloudera Data Engineering, and the **schedule**.
+5. Unpause the DAG and confirm the first scheduled run triggers the Spark job.
 
    ![DAG Job Run](images/cwo_dag.png)
 
@@ -401,12 +464,18 @@ For each policy:
 
 ### Step 9. Connect Cloudera Data Visualization to Trino
 
-**9a. Get an access token.** The connection uses JWT authentication.
+**9a. Get an access token.** The connection uses JWT authentication. Follow [Get an AWC access token](#get-an-awc-access-token) and paste `access_token` into the JWT field below.
 
-1. Open the **AWC API Explorer**.
-2. Under **Auth**, call the operation that **provisions an access key credential**.
-3. Then call the operation that **exchanges the access key credential for an access token**.
-4. Copy the token. It is time-limited, so generate a new one if the connection later fails with an authentication error.
+The token from that documented exchange call is valid for a maximum of 60 minutes. When it expires, the CDV connection fails authentication and the token has to be generated again.
+
+For a longer-lived token, copy the browser session cookie after you are signed in to the AWC console:
+
+1. In the browser, open Developer Tools and go to **Application** → **Cookies** (on Firefox, **Storage** → **Cookies**).
+2. Select the AWC console site.
+3. Copy the value of the cookie named `hadoop-jwt`.
+4. Paste that value into the JWT field below instead of the 60-minute `access_token`.
+
+![hadoop-jwt cookie in the browser](images/hadoop-jwt.png)
 
 **9b. Create the connection.** In CDV go to **Data → New connection**:
 
@@ -420,7 +489,7 @@ For each policy:
 | Advanced | Socket type | SSL with certificate |
 | Advanced | Allow Common Name - Host Name Mismatch | checked (only if your certificate needs it) |
 | Advanced | Authentication mode | JWT |
-| Advanced | JWT | the access token from 8a |
+| Advanced | JWT | `access_token` from [Get an AWC access token](#get-an-awc-access-token), or the longer-lived `hadoop-jwt` cookie value |
 | Advanced | Socket timeout | `60` |
 
 Click **Test**, then **Save**.

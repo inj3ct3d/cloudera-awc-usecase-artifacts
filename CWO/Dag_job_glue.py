@@ -16,6 +16,8 @@ from cloudera.awc.airflow.operators.cde import CdeTriggerRunOperator
 
 # ---------------------------------------------------------
 # Configuration
+# Update AWS_REGION, SOURCE_S3_LOCATION, and compute_id with sed
+# before uploading this file. SOURCE_BUCKET is derived from the S3 URI.
 # ---------------------------------------------------------
 
 DAG_ID = "callcenter_sync_prod_v1"
@@ -27,15 +29,13 @@ AWS_REGION = "us-east-2"
 # Ideally created with the Anywhere Cloud Connections wizard.
 CDE_CONN_ID = "awc-cde"
 CDE_JOB_NAME = "CallcenterInteractionSummary"
+compute_id = "coedemoga-cde-cde-compute"
 
 GLUE_DATABASE = "callcenter_data_s3"
 SOURCE_TABLE = "callcenter_interaction"
 SUMMARY_TABLE = "callcenter_interaction_summary"
 
-SOURCE_S3_LOCATION = (
-    "s3://coedemoga-ccf-artifacts/"
-    "s3_flow_data/CCL/callcenter/"
-)
+SOURCE_S3_LOCATION = "s3://coedemoga-ccf-artifacts/s3_flow_data/CCL/callcenter/"
 SOURCE_BUCKET = urlparse(SOURCE_S3_LOCATION).netloc
 
 # Source Parquet column and summary Glue partition key
@@ -354,7 +354,7 @@ with DAG(
         task_id="run_callcenter_summary",
         job_name=CDE_JOB_NAME,
         cde_conn_id=CDE_CONN_ID,
-        compute_id="coedemoga-cde-cde-compute",
+        compute_id=compute_id,
         overrides={
             "args": [
                 "{{ ti.xcom_pull(task_ids='select_missing_date') }}",
