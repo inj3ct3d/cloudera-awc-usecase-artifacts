@@ -881,12 +881,20 @@ rm -f CDE/CallCenterInteractionSummary_CDE.py.bak</code></pre>
           <div class="table-scroll"><table><thead><tr><th>Setting</th><th>Value</th></tr></thead><tbody><tr><td>Job name</td><td><code>CallcenterInteractionSummary</code></td></tr><tr><td>Application file</td><td><code>CallCenterInteractionSummary_CDE.py</code></td></tr><tr><td>Compute cluster</td><td>Select the <code>compute_id</code> value under Compute Options</td></tr><tr><td>Runtime used in testing</td><td>Spark 4.1.1, Python 3.14, Iceberg 1.11.0, Java 17, Scala 2.13; use a compatible runtime available in your environment</td></tr></tbody></table></div>
           <p>Set the job arguments (the first value is the interaction date; these flags override the Python file's defaults):</p>
           <pre><code>{{{interaction_date}}} --glue-database callcenter_data_s3 --source-table callcenter_interaction --summary-table callcenter_interaction_summary --aws-region &lt;AWS_REGION&gt; --credentials-bucket &lt;S3_BUCKET_NAME&gt;</code></pre>
+          <p>Attach <a href="CDE/cde_node_role_policy.json"><code>CDE/cde_node_role_policy.json</code></a> to the CDE cluster <strong>node</strong> IAM role. In the IAM console that role is named <code>&lt;cde-cluster&gt;-kubernetes-node</code>. The control-plane role does not run the Spark job. From the repository root, set the bucket, region, and Glue database, then print the policy. Keep <code>GLUE_DATABASE</code> as <code>callcenter_data_s3</code> unless the SQL setup used a different name. Change only the quoted values, then paste the <code>sed</code> command as-is:</p>
+          <pre><code>BUCKET_NAME="&lt;S3_BUCKET&gt;"
+AWS_REGION="&lt;AWS_REGION&gt;"
+GLUE_DATABASE="callcenter_data_s3"
+
+sed \
+  -e "s|BUCKET_NAME|${BUCKET_NAME}|g" \
+  -e "s|AWS_REGION|${AWS_REGION}|g" \
+  -e "s|GLUE_DATABASE|${GLUE_DATABASE}|g" \
+  CDE/cde_node_role_policy.json</code></pre>
+          <p>In IAM, create a policy from that JSON and attach it to the node role. The job uses the role credentials, so the Spark configuration has no access key or secret.</p>
           <p>Add Spark configurations for the same bucket as <code>CREDENTIALS_BUCKET</code>:</p>
           <pre><code>spark.dynamicAllocation.initialExecutors=1
-spark.hadoop.fs.s3a.bucket.&lt;S3_BUCKET&gt;.access.key=&lt;AWS_ACCESS_KEY_ID&gt;
-spark.hadoop.fs.s3a.bucket.&lt;S3_BUCKET&gt;.secret.key=&lt;AWS_SECRET_ACCESS_KEY&gt;
-spark.hadoop.fs.s3a.bucket.&lt;S3_BUCKET&gt;.endpoint=s3.&lt;S3_REGION&gt;.amazonaws.com
-spark.hadoop.fs.s3a.bucket.&lt;S3_BUCKET&gt;.aws.credentials.provider=org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider</code></pre>
+spark.hadoop.fs.s3a.bucket.&lt;S3_BUCKET&gt;.endpoint=s3.&lt;S3_REGION&gt;.amazonaws.com</code></pre>
           <p>For COS, use its bucket, endpoint, keys, and path-style access instead:</p>
           <pre><code>spark.hadoop.fs.s3a.bucket.&lt;COS_BUCKET&gt;.endpoint=&lt;COS_S3_ENDPOINT&gt;
 spark.hadoop.fs.s3a.bucket.&lt;COS_BUCKET&gt;.path.style.access=true
@@ -894,7 +902,7 @@ spark.hadoop.fs.s3a.bucket.&lt;COS_BUCKET&gt;.access.key=&lt;COS_ACCESS_KEY&gt;
 spark.hadoop.fs.s3a.bucket.&lt;COS_BUCKET&gt;.secret.key=&lt;COS_SECRET_KEY&gt;</code></pre>
           <div class="callout warning"><strong>⚠️ COS compatibility:</strong> These settings configure Spark's S3A access only. The checked-in <code>CallCenterInteractionSummary_CDE.py</code> also creates boto3 clients for AWS Glue and S3; COS may require adapting those endpoints or using the repository's Ozone-aware <a href="CDE/CallCenterSummary_Ozone.py">CDE/CallCenterSummary_Ozone.py</a> job.</div>
           <ol>
-            <li>Run the job once. Confirm its status is <strong>Succeeded</strong> and <code>callcenter_interaction_summary</code> is queryable from Data Explorer.</li>
+            <li>Run the job once. Confirm its status is <strong>Succeeded</strong> and <code>callcenter_interaction_summary</code> is queryable from Data Explorer. If the log says the job cannot find AWS credentials, confirm the policy is on the <code>kubernetes-node</code> role and run the job again.</li>
           </ol>
           <div class="callout warning"><strong>⚠️ Replacement behavior:</strong> The job writes the selected date partition under the summary table location. Confirm its target bucket and prefix before first execution.</div>
           <figure>
@@ -1044,7 +1052,7 @@ rm -f CWO/Dag_job_glue.py.bak</code></pre>
               <tr><td>Trino connection test fails</td><td>Glue catalog ID, region, credentials/role, Glue and storage permissions, and catalog configuration.</td></tr>
               <tr><td>External table returns zero rows</td><td>Table <code>external_location</code>, Parquet format, actual object path, and region.</td></tr>
               <tr><td>COS connection or SSL errors</td><td>S3-compatible endpoint, path-style access, COS keys, region value, and trusted endpoint certificate.</td></tr>
-              <tr><td>Spark job cannot access S3</td><td>Bucket name in the S3A settings, credentials provider, region, endpoint, and bucket permissions.</td></tr>
+              <tr><td>Spark job cannot access S3 or Glue</td><td>Node role is <code>&lt;cde-cluster&gt;-kubernetes-node</code>, <a href="CDE/cde_node_role_policy.json"><code>CDE/cde_node_role_policy.json</code></a> is attached, and the Spark configuration has no access key.</td></tr>
               <tr><td>CWO run does not trigger CDE</td><td>DAG pause state, schedule, <code>awc-cde</code> connection, job name, and compute ID.</td></tr>
               <tr><td>Data Visualization cannot connect</td><td>Token expiry, endpoint/host, port <code>443</code>, SSL settings, and approved Ranger policies.</td></tr>
               <tr><td>AI Visual has no answer</td><td>Completion profile test, model endpoint, access token, model ID, and inference service status.</td></tr>

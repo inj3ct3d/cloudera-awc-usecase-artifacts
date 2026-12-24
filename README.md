@@ -77,7 +77,7 @@ flowchart LR
 |---|---|
 | [`CDF/`](CDF/) | Combined NiFi flow definition (JSON) to upload into Cloudera DataFlow |
 | [`CLE/`](CLE/) | SQL queries run in Cloudera Data Explorer to create Glue databases and external tables |
-| [`CDE/`](CDE/) | Spark job files for the summary table |
+| [`CDE/`](CDE/) | Spark job files for the summary table, and the IAM policy for the CDE node role |
 | [`CWO/`](CWO/) | Airflow DAG file |
 | [`CDV/`](CDV/) | Dashboard JSON files (Banking visual dashboard and AI visual dashboard) |
 | [`CAI/`](CAI/) | Text files with the model deployment arguments and prompts |
@@ -360,14 +360,29 @@ Reference:
    ```text
    {{{interaction_date}}} --glue-database callcenter_data_s3 --source-table callcenter_interaction --summary-table callcenter_interaction_summary --aws-region <AWS_REGION> --credentials-bucket <S3_BUCKET_NAME>
    ```
-5. **Spark configurations**. Use the same bucket as `CREDENTIALS_BUCKET`:
+5. Attach [`CDE/cde_node_role_policy.json`](CDE/cde_node_role_policy.json) to the CDE cluster **node** IAM role. In the IAM console, that role is named `<cde-cluster>-kubernetes-node` (for example `coedemoga-cde-cluster-1-14-kubernetes-node`). The control-plane role does not run the Spark job.
+
+   From the repository root, set your bucket, region, and Glue database, then print the policy. `GLUE_DATABASE` stays `callcenter_data_s3` unless you changed it in the SQL setup. Change only the quoted values, then paste this command as-is:
+
+   ```bash
+   BUCKET_NAME="coedemoga-ccf-artifacts"
+   AWS_REGION="us-east-2"
+   GLUE_DATABASE="callcenter_data_s3"
+
+   sed \
+     -e "s|BUCKET_NAME|${BUCKET_NAME}|g" \
+     -e "s|AWS_REGION|${AWS_REGION}|g" \
+     -e "s|GLUE_DATABASE|${GLUE_DATABASE}|g" \
+     CDE/cde_node_role_policy.json
+   ```
+
+   In IAM, create a policy from that JSON and attach it to the node role. The job then uses the role credentials, so the Spark configuration does not contain an access key or secret.
+
+6. **Spark configurations**. Use the same bucket as `CREDENTIALS_BUCKET`:
 
    ```properties
    spark.dynamicAllocation.initialExecutors=1
-   spark.hadoop.fs.s3a.bucket.<S3_BUCKET>.access.key=<AWS_ACCESS_KEY_ID>
-   spark.hadoop.fs.s3a.bucket.<S3_BUCKET>.secret.key=<AWS_SECRET_ACCESS_KEY>
    spark.hadoop.fs.s3a.bucket.<S3_BUCKET>.endpoint=s3.<S3_REGION>.amazonaws.com
-   spark.hadoop.fs.s3a.bucket.<S3_BUCKET>.aws.credentials.provider=org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider
    ```
 
    **For Cloudera Object Store (Ozone)**, use the COS bucket, endpoint and keys, and enable path-style access:
@@ -380,7 +395,7 @@ Reference:
    ```
 
    ![CDE job configuration](images/cde-job.png)
-6. Run the job once. The status should show **Succeeded**, and `callcenter_interaction_summary` should be queryable from CDX.
+7. Run the job once. The status should show **Succeeded**, and `callcenter_interaction_summary` should be queryable from CDX. If the log says the job cannot find AWS credentials, the node role is not visible to the pod; confirm the policy is on the `kubernetes-node` role and run the job again.
 
 ### Step 7. Schedule it with Cloudera Workflow Orchestrator (Airflow)
 
@@ -547,7 +562,7 @@ Click **Test**, then **Save**.
 
 - **Never commit real credentials.** This README uses placeholders such as `<AWS_ACCESS_KEY_ID>`. Keep real values in NiFi sensitive properties, Lakehouse Engine configuration, CDE secrets or a secure secret store instead of the repo.
 - **Redact screenshots** before committing. Cover access keys, secret keys, account IDs, JWT tokens and API keys.
-- Prefer an **IAM role with least privilege** over long-lived access keys where your environment supports it.
+- Prefer an **IAM role with least privilege** over long-lived access keys. For the Spark summary job, attach [`CDE/cde_node_role_policy.json`](CDE/cde_node_role_policy.json) to the CDE `kubernetes-node` role, as described in step 6.
 - Rotate any key that was ever shown in a screenshot, chat or commit.
 - Turn on SSL certificate verification for AI service requests outside of testing.
 
@@ -559,6 +574,6 @@ Click **Test**, then **Save**.
 | Trino connection test fails | Glue catalog ID, region, keys, and IAM permissions for Glue and S3 |
 | External table returns 0 rows | `external_location` path, table `format` matches the files, region |
 | COS only: connection or SSL errors | `Endpoint Override URL` / `s3.endpoint`, path-style access turned on, endpoint certificate trusted, keys generated for COS |
-| Spark job fails on S3 access | The `spark.hadoop.fs.s3a.bucket.<bucket>.*` settings use the right bucket name |
+| Spark job fails on S3 or Glue access | Node role is `<cde-cluster>-kubernetes-node`, [`CDE/cde_node_role_policy.json`](CDE/cde_node_role_policy.json) is attached, and the Spark configuration has no access key |
 | CDV connection fails | JWT expired, hostname, port `443`, socket type |
 | AI Visual shows no answer | Completion profile test result, service URL, token, model ID |
